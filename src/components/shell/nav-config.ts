@@ -9,6 +9,8 @@ export function navFor(ctx: Ctx): NavItem[] {
     { href: "/creator/marketplace", label: "Marketplace", mobile: true },
     { href: "/creator/campaigns", label: "My campaigns", mobile: true },
     { href: "/creator/profile", label: "Profile & media kit", mobile: true },
+    { href: "/creator/ledger", label: "Ledger" },
+    { href: "/creator/calendar", label: "Calendar" },
     { href: "/notifications", label: "Notifications" },
     { href: "/creator/settings", label: "Settings", section: "Account" },
   );
@@ -16,6 +18,8 @@ export function navFor(ctx: Ctx): NavItem[] {
     { href: "/manager", label: "Roster", mobile: true },
     { href: "/creator/marketplace", label: "Marketplace", mobile: true },
     { href: "/creator/campaigns", label: "Roster campaigns", mobile: true },
+    { href: "/creator/ledger", label: "Ledger" },
+    { href: "/creator/calendar", label: "Calendar" },
     { href: "/notifications", label: "Notifications" },
     { href: "/creator/settings", label: "Settings", section: "Account" },
   );
@@ -24,6 +28,8 @@ export function navFor(ctx: Ctx): NavItem[] {
     { href: "/brand/campaigns", label: "Campaigns", mobile: true },
     { href: "/brand/discover", label: "Discover creators", mobile: true },
     { href: "/brand/lists", label: "Lists" },
+    { href: "/brand/payments", label: "Payments" },
+    { href: "/brand/calendar", label: "Calendar" },
     { href: "/notifications", label: "Notifications" },
     { href: "/brand/profile", label: "Brand & guidelines", section: "Brand" },
     { href: "/brand/team", label: "Team seats" },

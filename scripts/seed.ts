@@ -350,6 +350,10 @@ async function main() {
   await db.insert(s.featured).values([{ kind: "campaign", refId: k1.id }, { kind: "creator", refId: C[2]!.id }]);
   await db.update(s.creators).set({ featured: true }).where(sql`${s.creators.id} = ${C[2]!.id}`);
 
+  // ── pays-on-time scores from the seeded payment history
+  const { recomputePaysOnTime } = await import("../src/server/services/money");
+  for (const b of await db.select({ id: s.brands.id }).from(s.brands)) await recomputePaysOnTime(b.id);
+
   console.log(`Seeded: ${C.length} creators, 3 brands, 1 agency (2 clients), 7 campaigns. Login with any demo email + password demo1234.`);
 }
 
