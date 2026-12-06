@@ -64,7 +64,7 @@ export function semanticChecksHeuristic(i: ComplianceInput): { items: CheckItem[
     const pass = kw.length === 0 || hit / kw.length >= 0.4;
     return { key: `msg_${idx}`, label: `Key message: ${m}`, pass, detail: pass ? "Likely covered (keyword match)" : "Not clearly covered (keyword match)", fix: pass ? undefined : `Work in: "${m}"` };
   });
-  const ctaWords = keywords(i.brief.cta);
+  const ctaWords = keywords(i.brief.cta ?? "");
   const ctaPass = i.brief.cta ? ctaWords.some((w) => capWords.has(w)) || /(sign up|download|register|try|apply|visit|link in|check out|join)/i.test(i.caption) : /(sign up|download|register|try|apply|visit|link in|check out|join)/i.test(i.caption);
   items.push({ key: "cta", label: "Call to action present", pass: ctaPass, detail: ctaPass ? "CTA found" : "No clear CTA", fix: ctaPass ? undefined : `End with: ${i.brief.cta || "a clear next step (e.g. link in comments)"}` });
   items.push({ key: "tone", label: "Tone matches guidelines", pass: true, detail: "Not checked without AI — review manually" });
