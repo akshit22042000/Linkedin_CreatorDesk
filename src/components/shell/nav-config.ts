@@ -7,12 +7,16 @@ export function navFor(ctx: Ctx): NavItem[] {
   if (ctx.role === "creator") items.push(
     { href: "/creator", label: "Home", mobile: true },
     { href: "/creator/marketplace", label: "Marketplace", mobile: true },
+    { href: "/creator/campaigns", label: "My campaigns", mobile: true },
     { href: "/creator/profile", label: "Profile & media kit", mobile: true },
+    { href: "/notifications", label: "Notifications" },
     { href: "/creator/settings", label: "Settings", section: "Account" },
   );
   if (ctx.role === "manager") items.push(
     { href: "/manager", label: "Roster", mobile: true },
     { href: "/creator/marketplace", label: "Marketplace", mobile: true },
+    { href: "/creator/campaigns", label: "Roster campaigns", mobile: true },
+    { href: "/notifications", label: "Notifications" },
     { href: "/creator/settings", label: "Settings", section: "Account" },
   );
   if (ctx.role === "brand" || ctx.role === "agency") items.push(
@@ -20,6 +24,7 @@ export function navFor(ctx: Ctx): NavItem[] {
     { href: "/brand/campaigns", label: "Campaigns", mobile: true },
     { href: "/brand/discover", label: "Discover creators", mobile: true },
     { href: "/brand/lists", label: "Lists" },
+    { href: "/notifications", label: "Notifications" },
     { href: "/brand/profile", label: "Brand & guidelines", section: "Brand" },
     { href: "/brand/team", label: "Team seats" },
     ...(ctx.orgKind === "agency" ? [{ href: "/brand/clients", label: "Client brands" }] : []),

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireCtx } from "@/server/auth/ctx";
+import { orNotFound } from "@/lib/guard";
 import { applications, REJECT_TEMPLATES } from "@/server/services/campaigns";
 import { taxonomy, labelOf, OBJECTIVES } from "@/server/services/taxonomy";
 import { canEditBrand } from "@/server/authz";
@@ -15,7 +16,7 @@ export default async function CampaignDetail({ params, searchParams }: { params:
   const { id } = await params;
   const { tab = "overview" } = await searchParams;
   const ctx = await requireCtx();
-  const [{ campaign: k, rows }, tax] = await Promise.all([applications(ctx, id), taxonomy()]);
+  const [{ campaign: k, rows }, tax] = await Promise.all([orNotFound(applications(ctx, id)), taxonomy()]);
   const edit = canEditBrand(ctx, k.brandId);
   const applied = rows.filter((r) => r.deal.stage === "applied");
   const t = (x: string) => `/brand/campaigns/${id}?tab=${x}`;

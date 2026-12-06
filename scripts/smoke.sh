@@ -11,3 +11,13 @@ check() { # email route...
   done
   rm -f "$jar"
 }
+# deal_tabs email source-page tabs... : finds /deals/ links on source page and requests each tab
+deal_tabs() {
+  local email=$1 src=$2; shift 2; local jar; jar=$(mktemp)
+  curl -s -c "$jar" -o /dev/null "$BASE/api/auth/demo?email=$email"
+  for d in $(curl -s -b "$jar" "$BASE$src" | grep -o '/deals/[0-9a-f-]\{36\}' | sort -u | head -6); do
+    local line="$email $d:"
+    for t in "$@"; do line="$line $t=$(curl -s -b "$jar" -o /dev/null -w '%{http_code}' "$BASE$d?tab=$t")"; done
+    echo "$line"
+  done
+}
