@@ -1,0 +1,32 @@
+{
+  "projectId": "012b0e2f-b9d3-45a6-b450-917bcc6c324b",
+  "shape": "package",
+  "pkg": "creatordesk-ui",
+  "globalName": "CreatorDeskUI",
+  "buildCmd": "node .design-sync/build-ui-pkg.mjs",
+  "srcDir": "../../../../src/components/ui",
+  "cssEntry": "styles/ui.css",
+  "tokensGlob": "styles/tokens.css",
+  "tokensPkg": "creatordesk-ui",
+  "extraFonts": [
+    "../../../../node_modules/@fontsource-variable/inter/wght.css"
+  ],
+  "overrides": {
+    "Modal": {
+      "cardMode": "single",
+      "viewport": "720x520"
+    },
+    "Drawer": {
+      "cardMode": "single",
+      "viewport": "900x520"
+    },
+    "ToastProvider": {
+      "cardMode": "single",
+      "viewport": "720x320"
+    },
+    "Table": {
+      "cardMode": "column"
+    }
+  },
+  "readmeHeader": ".design-sync/conventions.md"
+}
