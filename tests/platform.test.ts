@@ -1,0 +1,131 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { eq } from "drizzle-orm";
+import { setupDb, mkBrand, mkCreator, mkUser, db, s, buildCtx } from "./helpers";
+import { saveBytes } from "@/server/storage";
+import { badgeQueue, confirmScreenshot, fromExport, fromScreenshot, grantBadge, inconsistencyFlags, saveSelfReported } from "@/server/services/insights";
+import { deleteMyAccount, disputeQueue, exportMyData, globalSearch, inviteCreator, resolveDispute, respondToManager, roster, sharedReport } from "@/server/services/platform";
+import { activeBadge } from "@/server/services/creators";
+import { transition } from "@/server/services/deals";
+import { encrypt } from "@/lib/crypto";
+import { randomToken } from "@/lib/crypto";
+
+beforeAll(setupDb);
+const admin = async () => buildCtx(await mkUser("admin", true));
+
+describe("insights trust layers", () => {
+  it("self → export (high) with parsed demographics; badge for 90 days", async () => {
+    const c = await mkCreator();
+    const self = await saveSelfReported(c.ctx, null, { followers: 20000, avgImpressions: 4000, engagementRate: 3.1, topFormats: ["carousel"], demographics: { seniority: { Senior: 30 } } });
+    expect(self.trustLevel).toBe("low");
+    const bytes = readFileSync("fixtures/linkedin-export-sample.xlsx");
+    const { url } = await saveBytes(new Uint8Array(bytes), { ownerUserId: c.user.id, purpose: "insights", name: "export.xlsx", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const r = await fromExport(c.ctx, null, url, "export.xlsx");
+    expect(r.snapshot.trustLevel).toBe("high");
+    expect(r.snapshot.source).toBe("export");
+    expect(Object.keys(r.snapshot.demographics.seniority ?? {}).length).toBeGreaterThan(0);
+    const bad = await saveBytes(new TextEncoder().encode("a,b\n1,2"), { ownerUserId: c.user.id, purpose: "insights", name: "x.csv", mime: "text/csv" });
+    await expect(fromExport(c.ctx, null, bad.url, "x.csv")).rejects.toThrow(/LinkedIn analytics export/);
+    const A = await admin();
+    await expect(grantBadge(c.ctx, r.snapshot.id)).rejects.toThrow();
+    expect((await badgeQueue(A)).some((x) => x.s.id === r.snapshot.id)).toBe(true);
+    const b = await grantBadge(A, r.snapshot.id);
+    expect(Math.round((b.expiresAt.getTime() - Date.now()) / 86_400_000)).toBe(90);
+    expect(await activeBadge(c.creator.id)).toBeTruthy();
+  });
+  it("screenshot without AI → unconfirmed snapshot, creator confirms; flags inconsistencies", async () => {
+    const c = await mkCreator();
+    await saveSelfReported(c.ctx, null, { followers: 10000, avgImpressions: 2000, engagementRate: 3, topFormats: [], demographics: {} });
+    const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
+    const { url } = await saveBytes(png, { ownerUserId: c.user.id, purpose: "insights", name: "a.png", mime: "image/png" });
+    const r = await fromScreenshot(c.ctx, null, url);
+    expect(r.source).toBe("heuristic");
+    expect(r.snapshot.confirmed).toBe(false);
+    await confirmScreenshot(c.ctx, null, r.snapshot.id, { followers: 25000, avgImpressions: 2100, engagementRate: 3.2 });
+    const s2 = (await db.query.insightSnapshots.findFirst({ where: eq(s.insightSnapshots.id, r.snapshot.id) }))!;
+    expect(s2.confirmed).toBe(true);
+    expect(s2.trustLevel).toBe("medium");
+    expect(s2.flags.some((f) => f.includes("Followers differ"))).toBe(true);
+    expect(inconsistencyFlags({ followers: 1000, avgImpressions: 9000, engagementRate: 40 }, [])).toHaveLength(2);
+  });
+});
+
+describe("manager, share link, disputes, search, DPDP", () => {
+  it("manager invite → creator accepts → manager can act; roster commission", async () => {
+    const mgr = await mkUser("manager");
+    const c = await mkCreator();
+    let mctx = await buildCtx(mgr);
+    await expect(inviteCreator(mctx, "nobody@x.in", 15)).rejects.toThrow();
+    await inviteCreator(mctx, c.user.email, 12);
+    expect(mctx.creatorIds).not.toContain(c.creator.id);
+    const link = (await db.query.managerLinks.findFirst({ where: eq(s.managerLinks.creatorId, c.creator.id) }))!;
+    await expect(respondToManager(mctx, link.id, "accept")).rejects.toThrow();
+    await respondToManager(await buildCtx(c.user), link.id, "accept");
+    mctx = await buildCtx(mgr);
+    expect(mctx.creatorIds).toContain(c.creator.id);
+    expect((await roster(mctx))[0]!.link.commissionPct).toBe(12);
+    await expect(roster(c.ctx)).rejects.toThrow();
+  });
+  it("share report is read-only, token-gated and has no financial identifiers", async () => {
+    const b = await mkBrand();
+    const c = await mkCreator({ panEnc: encrypt("ABCDE1234F") });
+    const token = randomToken(18);
+    await db.update(s.brands).set({ shareToken: token }).where(eq(s.brands.id, b.brand.id));
+    const [k] = await db.insert(s.campaigns).values({ brandId: b.brand.id, createdBy: b.user.id, title: "Shared", objective: "launch", status: "open", publishedAt: new Date() }).returning();
+    await db.insert(s.deals).values({ campaignId: k!.id, creatorId: c.creator.id, stage: "live", agreedAmount: 100_000 });
+    const r = (await sharedReport(token))!;
+    expect(r.campaigns[0]!.rows).toHaveLength(1);
+    expect(JSON.stringify(r)).not.toMatch(/ABCDE|panEnc|email/);
+    expect(await sharedReport("short")).toBeNull();
+    expect(await sharedReport(randomToken(18))).toBeNull();
+  });
+  it("dispute → admin resolves → deal returns to previous stage", async () => {
+    const b = await mkBrand();
+    const c = await mkCreator();
+    const [k] = await db.insert(s.campaigns).values({ brandId: b.brand.id, createdBy: b.user.id, title: "D", objective: "launch", status: "open", publishedAt: new Date() }).returning();
+    const [d] = await db.insert(s.deals).values({ campaignId: k!.id, creatorId: c.creator.id, stage: "payment_due" }).returning();
+    await transition(c.ctx, d!.id, "dispute", { reason: "Not paid after 30 days" });
+    await db.insert(s.disputes).values({ kind: "payment", dealId: d!.id, raisedBy: c.user.id, reason: "Not paid after 30 days" });
+    const A = await admin();
+    const q = await disputeQueue(A);
+    const x = q.find((r) => r.deal?.id === d!.id)!;
+    await expect(resolveDispute(b.ctx, x.x.id, "resolved", "Paid now")).rejects.toThrow();
+    await expect(resolveDispute(A, x.x.id, "resolved", "")).rejects.toThrow(/note/);
+    await resolveDispute(A, x.x.id, "resolved", "Brand shared UTR; paid");
+    expect((await db.query.deals.findFirst({ where: eq(s.deals.id, d!.id) }))!.stage).toBe("payment_due");
+  });
+  it("global search respects access", async () => {
+    const b = await mkBrand();
+    const other = await mkBrand();
+    const c = await mkCreator({ name: "Zubin Searchable" });
+    const [k] = await db.insert(s.campaigns).values({ brandId: b.brand.id, createdBy: b.user.id, title: "Zubin private deal", objective: "launch", status: "draft" }).returning();
+    await db.insert(s.deals).values({ campaignId: k!.id, creatorId: c.creator.id, stage: "negotiating" });
+    expect((await globalSearch(b.ctx, "Zubin")).deals).toHaveLength(1);
+    const o = await globalSearch(other.ctx, "Zubin");
+    expect(o.deals).toHaveLength(0);
+    expect(o.campaigns).toHaveLength(0);
+    expect(o.creators.length).toBeGreaterThan(0);
+    expect((await globalSearch(c.ctx, "Zubin")).deals).toHaveLength(1);
+    expect((await globalSearch((await mkCreator()).ctx, "Zubin")).creators).toHaveLength(0);
+  });
+  it("DPDP: export masks payout data; delete anonymises and ends sessions; blocked with active deals", async () => {
+    const c = await mkCreator({ panEnc: encrypt("ABCDE1234F"), name: "Priya Erase" });
+    const ex = await exportMyData(c.ctx);
+    expect(JSON.stringify(ex)).not.toContain("ABCDE1234F");
+    expect(ex.creator!.payout.pan).toBe("••••••234F");
+    await db.insert(s.sessions).values({ id: `t-${Date.now()}`, userId: c.user.id, expiresAt: new Date(Date.now() + 86_400_000) });
+    await expect(deleteMyAccount(c.ctx, "wrong@x.in")).rejects.toThrow(/Type your email/);
+    await deleteMyAccount(c.ctx, c.user.email);
+    const u = (await db.query.users.findFirst({ where: eq(s.users.id, c.user.id) }))!;
+    expect(u.email).toMatch(/@deleted\.invalid$/);
+    expect(u.deletedAt).toBeTruthy();
+    const cr = (await db.query.creators.findFirst({ where: eq(s.creators.id, c.creator.id) }))!;
+    expect([cr.name, cr.panEnc]).toEqual(["Deleted creator", null]);
+    expect(await db.select().from(s.sessions).where(eq(s.sessions.userId, c.user.id))).toHaveLength(0);
+    const b = await mkBrand();
+    const c2 = await mkCreator();
+    const [k] = await db.insert(s.campaigns).values({ brandId: b.brand.id, createdBy: b.user.id, title: "A", objective: "launch", status: "open", publishedAt: new Date() }).returning();
+    await db.insert(s.deals).values({ campaignId: k!.id, creatorId: c2.creator.id, stage: "drafting" });
+    await expect(deleteMyAccount(c2.ctx, c2.user.email)).rejects.toThrow(/active deal/);
+  });
+});

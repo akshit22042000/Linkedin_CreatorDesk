@@ -1,4 +1,4 @@
-import { requireCtx } from "@/server/auth/ctx";
+import { requireAdminCtx } from "@/server/auth/ctx";
 import { listUsers } from "@/server/services/admin";
 import { ActionForm, Badge, Submit, Table } from "@/components/ui";
 import { userStatusAction } from "../actions";
@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/format";
 
 export default async function Users({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
-  const ctx = await requireCtx();
+  const ctx = await requireAdminCtx();
   const rows = await listUsers(ctx, q);
   const act = (id: string, status: string, label: string, v: "ghost" | "danger" = "ghost") => <ActionForm action={userStatusAction} className="row" confirm={`${label} this user?`}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={status} /><Submit size="sm" variant={v}>{label}</Submit></ActionForm>;
   return (

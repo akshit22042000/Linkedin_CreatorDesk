@@ -1,11 +1,11 @@
-import { requireCtx } from "@/server/auth/ctx";
+import { requireAdminCtx } from "@/server/auth/ctx";
 import { adminQueue } from "@/server/services/karma";
 import { ActionForm, Badge, Card, EmptyState, LinkTabs, Submit } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { auditDecisionAction, flagDecisionAction } from "./actions";
 
 export default async function AdminKarma({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const ctx = await requireCtx();
+  const ctx = await requireAdminCtx();
   const tab = (await searchParams).tab ?? "flags";
   const q = await adminQueue(ctx);
   return (

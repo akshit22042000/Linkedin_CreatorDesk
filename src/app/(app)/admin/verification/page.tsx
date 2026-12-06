@@ -1,4 +1,4 @@
-import { requireCtx } from "@/server/auth/ctx";
+import { requireAdminCtx } from "@/server/auth/ctx";
 import { verificationQueues } from "@/server/services/admin";
 import { ActionForm, Badge, Card, Submit, Table } from "@/components/ui";
 import { verifyBrandAction, verifyCreatorAction, featuredAction } from "../actions";
@@ -9,7 +9,7 @@ function Toggle({ id, verified, action }: { id: string; verified: boolean; actio
 }
 
 export default async function Verification() {
-  const ctx = await requireCtx();
+  const ctx = await requireAdminCtx();
   const q = await verificationQueues(ctx);
   return (
     <div className="stack">

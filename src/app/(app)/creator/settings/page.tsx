@@ -2,11 +2,15 @@ import { requireCtx } from "@/server/auth/ctx";
 import { actingCreator, maskedPayout } from "@/server/services/creators";
 import { ActionForm, Card, Field, FileDrop, Input, Submit } from "@/components/ui";
 import { savePayoutAction } from "../actions";
+import { myManagerLinks } from "@/server/services/platform";
+import { Badge } from "@/components/ui";
+import { deleteAccountAction, managerAction } from "./privacy-actions";
 
 export default async function Settings() {
   const ctx = await requireCtx();
   const c = ctx.creatorId ? await actingCreator(ctx) : null;
   const m = c ? maskedPayout(c) : null;
+  const links = ctx.role === "creator" ? await myManagerLinks(ctx) : [];
   return (
     <div className="stack">
       <div className="page-head"><div><h1>Settings</h1><p>{ctx.user.email}</p></div></div>
@@ -25,6 +29,31 @@ export default async function Settings() {
           </ActionForm>
         </Card>
       )}
+      {ctx.role === "creator" && (
+        <Card title="Talent manager">
+          {links.length === 0 ? <p className="small muted">No manager linked. A talent manager can invite you from their roster.</p> : links.map((x) => (
+            <div key={x.l.id} className="row-between" style={{ padding: "6px 0" }}>
+              <div className="small"><strong>{x.manager}</strong> ({x.email}) · commission {x.l.commissionPct}% <Badge tone={x.l.status === "accepted" ? "success" : "warning"}>{x.l.status}</Badge></div>
+              <ActionForm action={managerAction} className="row"><input type="hidden" name="id" value={x.l.id} />
+                {x.l.status === "pending" ? <><Submit size="sm" name="decision" value="accept">Accept</Submit><Submit size="sm" variant="ghost" name="decision" value="decline">Decline</Submit></> : <Submit size="sm" variant="ghost" name="decision" value="revoke">Remove manager</Submit>}
+              </ActionForm>
+            </div>
+          ))}
+          <p className="xs muted">Managers can apply, negotiate, submit drafts and raise invoices for you. Every action is logged as on your behalf.</p>
+        </Card>
+      )}
+      <Card title="Privacy & your data (DPDP Act, 2023)">
+        <p className="small">You consented to processing on {ctx.user.consentAt ? new Date(ctx.user.consentAt).toLocaleDateString("en-IN") : "signup"}. We never scrape LinkedIn or act on LinkedIn for you. See the <a href="/privacy">privacy notice</a>.</p>
+        <div className="row"><a className="btn btn-secondary btn-sm" href="/api/me/export">Download my data (JSON)</a></div>
+        <details style={{ marginTop: 12 }}>
+          <summary className="small danger-text">Delete my account</summary>
+          <ActionForm action={deleteAccountAction} confirm="This permanently anonymises your account. Continue?" className="stack-sm">
+            <p className="xs muted">Your profile, payout details and comments are erased and you are signed out. Invoices and payment records are kept in anonymised form where tax law requires. Active deals must be finished or cancelled first.</p>
+            <Input name="confirmEmail" label="Type your email to confirm" required autoComplete="off" />
+            <div><Submit variant="danger">Delete account</Submit></div>
+          </ActionForm>
+        </details>
+      </Card>
     </div>
   );
 }

@@ -1,10 +1,10 @@
-import { requireCtx } from "@/server/auth/ctx";
+import { requireAdminCtx } from "@/server/auth/ctx";
 import { auditTrail } from "@/server/services/admin";
 import { Table } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 
 export default async function Audit() {
-  const ctx = await requireCtx();
+  const ctx = await requireAdminCtx();
   const rows = await auditTrail(ctx);
   return (
     <div className="stack">

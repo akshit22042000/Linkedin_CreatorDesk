@@ -8,10 +8,10 @@ import { db } from "@/server/db/client";
 import { payments } from "@/server/db/schema";
 import { inArray } from "drizzle-orm";
 
-export default async function MyCampaigns({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const { view = "board" } = await searchParams;
+export default async function MyCampaigns({ searchParams }: { searchParams: Promise<{ view?: string; creator?: string }> }) {
+  const { view = "board", creator } = await searchParams;
   const ctx = await requireCtx();
-  const rows = await creatorDeals(ctx);
+  const rows = await creatorDeals(ctx, creator ? [creator] : ctx.creatorIds);
   const pays = rows.length ? await db.select().from(payments).where(inArray(payments.dealId, rows.map((r) => r.deal.id))) : [];
   const payStatus = (id: string) => {
     const p = pays.filter((x) => x.dealId === id);
@@ -25,7 +25,7 @@ export default async function MyCampaigns({ searchParams }: { searchParams: Prom
   return (
     <div className="stack">
       <div className="page-head"><div><h1>My campaigns</h1><p>Every deal with its stage, next action, due date and payment status.</p></div><Link href="/creator/ledger?tab=offplatform" className="btn btn-secondary">Log an off-platform deal</Link></div>
-      <LinkTabs active={view} tabs={[{ key: "board", label: "Board", href: "/creator/campaigns?view=board" }, { key: "list", label: "List", href: "/creator/campaigns?view=list" }]} />
+      <LinkTabs active={view} tabs={[{ key: "board", label: "Board", href: `/creator/campaigns?view=board${creator ? `&creator=${creator}` : ""}` }, { key: "list", label: "List", href: `/creator/campaigns?view=list${creator ? `&creator=${creator}` : ""}` }]} />
       {rows.length === 0 ? <EmptyState title="No campaigns yet" body="Apply from the marketplace to get started." action={<Link className="btn btn-primary" href="/creator/marketplace">Browse campaigns</Link>} /> : view === "board" ? (
         <div className="kanban">
           {PIPELINE_COLUMNS.map((col) => (

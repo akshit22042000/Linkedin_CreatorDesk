@@ -58,6 +58,12 @@ export async function requireCtx(): Promise<Ctx> {
   if (ctx.user.status === "suspended") redirect("/suspended");
   return ctx;
 }
+/** For admin pages: pages render in parallel with layouts, so each page redirects non-admins itself. */
+export async function requireAdminCtx(): Promise<Ctx> {
+  const ctx = await requireCtx();
+  if (!ctx.isAdmin) redirect("/");
+  return ctx;
+}
 
 export async function creatorsByIds(ids: string[]) {
   return ids.length ? db.select({ id: creators.id, name: creators.name }).from(creators).where(inArray(creators.id, ids)) : [];
