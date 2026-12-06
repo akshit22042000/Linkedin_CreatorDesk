@@ -31,7 +31,7 @@ export function MediaKitView({ kit, tax, owner }: { kit: MediaKit; tax: Taxonomy
       <div className="row" style={{ alignItems: "flex-start" }}>
         <Avatar name={c.name} src={c.photoUrl} size={72} />
         <div className="grow stack-sm">
-          <div className="row"><h1 style={{ margin: 0 }}>{c.name}</h1>{c.verified && <Badge tone="success">Verified creator</Badge>}{badge && <Badge tone="success">Verified insights · {formatDate(badge.grantedAt)}</Badge>}<TierBadge tier={c.karmaTier} /></div>
+          <div className="row"><h1 style={{ margin: 0 }}>{c.name}</h1>{c.verified && <Badge tone="success">Verified creator</Badge>}{badge && <Badge tone="success">Verified insights · {formatDate(badge.grantedAt)}</Badge>}<TierBadge tier={c.karmaTier} /><span className="xs muted" title="Karma given ÷ received">Reciprocity {(c.karmaReceived ? c.karmaGiven / c.karmaReceived : c.karmaGiven ? 1 : 0).toFixed(1)}</span></div>
           <div className="muted">{c.headline}</div>
           <div className="row small">{c.city && <span>{c.city}</span>}<a href={c.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn profile</a>{c.languages.join(", ")}</div>
           <div className="chips">{c.niches.map((n) => <Badge key={n} tone="primary">{labelOf(tax.niches, n)}</Badge>)}</div>

@@ -9,6 +9,7 @@ export function navFor(ctx: Ctx): NavItem[] {
     { href: "/creator/marketplace", label: "Marketplace", mobile: true },
     { href: "/creator/campaigns", label: "My campaigns", mobile: true },
     { href: "/creator/profile", label: "Profile & media kit", mobile: true },
+    { href: "/karma", label: "Karma", mobile: true },
     { href: "/creator/ledger", label: "Ledger" },
     { href: "/creator/calendar", label: "Calendar" },
     { href: "/notifications", label: "Notifications" },
@@ -40,6 +41,7 @@ export function navFor(ctx: Ctx): NavItem[] {
     { href: "/admin", label: "Admin overview", section: "Admin", mobile: ctx.role === "admin" },
     { href: "/admin/verification", label: "Verification" },
     { href: "/admin/users", label: "Users" },
+    { href: "/admin/karma", label: "Karma integrity" },
     { href: "/admin/taxonomy", label: "Taxonomy & config" },
     { href: "/admin/audit", label: "Audit log" },
   );

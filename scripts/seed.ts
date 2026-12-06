@@ -310,7 +310,7 @@ async function main() {
     "Sharing with my founder friends; the five-minute routine plus the no white cast point is exactly the kind of practical advice people need.",
   ];
   const posts: { id: string; owner: number; createdAt: Date }[] = [];
-  for (const [owner, brandName, niche, d] of [[0, "PaisaPlus", "finance", 3], [2, "Kitebyte Cloud", "tech-ai", 5], [3, "TalentBridge", "careers", 9], [7, "Zestly Skincare", "founders", 12], [6, "PaisaPlus", "finance", 1], [14, "Kitebyte Cloud", "tech-ai", 2]] as const) {
+  for (const [owner, brandName, niche, d] of [[0, "PaisaPlus", "finance", 1], [2, "Kitebyte Cloud", "tech-ai", 5], [3, "TalentBridge", "careers", 9], [7, "Zestly Skincare", "founders", 12], [6, "PaisaPlus", "finance", 3], [14, "Kitebyte Cloud", "tech-ai", 2]] as const) {
     const [p] = await db.insert(s.karmaPosts).values({ creatorId: C[owner]!.id, url: `https://www.linkedin.com/feed/update/urn:li:activity:${7400000000000000000n + BigInt(owner)}`, brandName, niche, ask: "Would love thoughts on the practical angle", cost: DEFAULT_KARMA.shareCost, createdAt: ago(d) }).returning();
     posts.push({ id: p!.id, owner, createdAt: p!.createdAt });
     ledger.push({ creatorId: C[owner]!.id, delta: -DEFAULT_KARMA.shareCost, reason: "share_cost", refId: p!.id, createdAt: ago(d) });
@@ -322,7 +322,7 @@ async function main() {
       const type = (["like", "comment", "repost"] as const)[j % 3];
       const pts = type === "like" ? 1 : type === "comment" ? 4 : 6;
       const status = p.createdAt.getTime() > now - 2 * day && j > 2 ? "pending" : j === 5 ? "flagged" : "confirmed";
-      const [eng] = await db.insert(s.karmaEngagements).values({ postId: p.id, engagerId: C[e]!.id, type, proofUrl: `https://www.linkedin.com/feed/update/urn:li:activity:${7400000000000000000n + BigInt(p.owner)}?commentUrn=urn%3Ali%3Acomment%3A${j}`, commentText: type === "comment" ? comments[ci++ % comments.length] : null, status, points: status === "confirmed" ? pts : 0, flagReason: status === "flagged" ? "Comment link points to a different post" : null, reviewedAt: status === "pending" ? null : new Date(p.createdAt.getTime() + 6 * 3600_000), createdAt: new Date(p.createdAt.getTime() + (j + 1) * 3600_000), auditState: j === 1 && p.owner === 0 ? "queued" : "none" }).returning();
+      const [eng] = await db.insert(s.karmaEngagements).values({ postId: p.id, engagerId: C[e]!.id, type, proofUrl: `https://www.linkedin.com/feed/update/urn:li:activity:${7400000000000000000n + BigInt(p.owner)}?commentUrn=urn%3Ali%3Acomment%3A${j}`, commentText: type === "comment" ? comments[ci++ % comments.length] : null, status, points: status === "flagged" ? 0 : pts, flagReason: status === "flagged" ? "Comment link points to a different post" : null, reviewedAt: status === "pending" ? null : new Date(p.createdAt.getTime() + 6 * 3600_000), createdAt: new Date(p.createdAt.getTime() + (j + 1) * 3600_000), auditState: j === 1 && p.owner === 0 ? "queued" : "none" }).returning();
       if (status === "confirmed") {
         ledger.push({ creatorId: C[e]!.id, delta: pts, reason: "earn", refId: eng!.id, createdAt: eng!.createdAt });
         ledger.push({ creatorId: C[p.owner]!.id, delta: 1, reason: "confirm_bonus", refId: eng!.id, createdAt: eng!.createdAt });
