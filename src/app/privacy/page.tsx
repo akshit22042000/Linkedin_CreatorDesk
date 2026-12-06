@@ -1,0 +1,3 @@
+export default function Privacy() {
+  return <main className="public-wrap stack"><h1>Privacy Policy (placeholder)</h1><p>This placeholder describes how CreatorDesk processes personal data under India&apos;s Digital Personal Data Protection Act, 2023. We collect account details, creator profile and analytics you upload, and financial identifiers (PAN, GSTIN, bank/UPI) which are encrypted at rest and shown masked. You can export your data or delete your account from Settings. Contact: privacy@creatordesk.example.</p><p className="muted small">Replace with counsel-reviewed text before launch.</p></main>;
+}
