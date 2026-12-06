@@ -302,7 +302,7 @@ export async function runPaymentJobs(now = new Date()) {
   for (const { p, deal, title, brandId, creator } of open) {
     if (!p.dueDate) continue;
     const late = Math.floor((now.getTime() - p.dueDate.getTime()) / DAY);
-    const status = late >= 1 ? "overdue" : late >= 0 ? "due" : "not_due";
+    const status = late >= 1 ? "overdue" : late >= -misc.dueSoonDays ? "due" : "not_due";
     if (status !== p.status) { await db.update(payments).set({ status }).where(eq(payments.id, p.id)); statusChanges++; if (status === "overdue") touchedBrands.add(brandId); }
     const sent = new Set(p.remindersSent);
     for (const off of misc.reminderOffsets) {
