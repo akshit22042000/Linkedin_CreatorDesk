@@ -6,15 +6,20 @@ export function navFor(ctx: Ctx): NavItem[] {
   const items: NavItem[] = [];
   if (ctx.role === "creator") items.push(
     { href: "/creator", label: "Home", mobile: true },
+    { href: "/creator/marketplace", label: "Marketplace", mobile: true },
     { href: "/creator/profile", label: "Profile & media kit", mobile: true },
     { href: "/creator/settings", label: "Settings", section: "Account" },
   );
   if (ctx.role === "manager") items.push(
     { href: "/manager", label: "Roster", mobile: true },
+    { href: "/creator/marketplace", label: "Marketplace", mobile: true },
     { href: "/creator/settings", label: "Settings", section: "Account" },
   );
   if (ctx.role === "brand" || ctx.role === "agency") items.push(
     { href: "/brand", label: "Dashboard", mobile: true },
+    { href: "/brand/campaigns", label: "Campaigns", mobile: true },
+    { href: "/brand/discover", label: "Discover creators", mobile: true },
+    { href: "/brand/lists", label: "Lists" },
     { href: "/brand/profile", label: "Brand & guidelines", section: "Brand" },
     { href: "/brand/team", label: "Team seats" },
     ...(ctx.orgKind === "agency" ? [{ href: "/brand/clients", label: "Client brands" }] : []),

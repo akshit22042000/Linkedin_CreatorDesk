@@ -46,10 +46,13 @@ const BriefSchema = z.object({
   mentions: z.array(z.string()), dos: z.array(z.string()), donts: z.array(z.string()), disclosure: z.string(),
   deadlines: z.array(z.string()), missing: z.array(z.string()),
 });
-export async function briefToFields(text: string, userId: string | null) {
+export async function briefToFields(text: string, userId: string | null, pdf?: Uint8Array) {
+  const content: Content | string = pdf
+    ? [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: Buffer.from(pdf).toString("base64") } }, { type: "text", text: `Extract the brief fields from this document.${text ? `\n<document>\n${text.slice(0, 20_000)}\n</document>` : ""}` }]
+    : `<document>\n${text.slice(0, 60_000)}\n</document>`;
   return run("brief_parse", userId, {
     system: `You turn Indian brand campaign briefs for LinkedIn creators into structured fields. ${UNTRUSTED} In "missing", list important gaps in plain words (e.g. "No CTA", "No deadline", "No ad disclosure requirement (ASCI)", "No key messages"). Use empty strings/arrays when absent.`,
-    content: `<document>\n${text.slice(0, 60_000)}\n</document>`,
+    content,
     schema: BriefSchema,
     map: (d) => ({ brief: { keyMessages: d.keyMessages, cta: d.cta, links: d.links, hashtags: d.hashtags, mentions: d.mentions, dos: d.dos, donts: d.donts, disclosure: d.disclosure || "#ad" } as Brief, missing: d.missing, deadlines: d.deadlines }),
   }, () => H.briefHeuristic(text));
