@@ -18,5 +18,6 @@ export function Nav({ items }: { items: NavItem[] }) {
   );
 }
 export function MobileNav({ items }: { items: NavItem[] }) {
-  return <nav className="mobile-nav">{items.filter((i) => i.mobile).slice(0, 5).map((i) => <Link key={i.href} href={i.href}>{i.label}</Link>)}</nav>;
+  const path = usePathname();
+  return <nav className="mobile-nav">{items.filter((i) => i.mobile).slice(0, 5).map((i) => <Link key={i.href} href={i.href} aria-current={path === i.href ? "page" : undefined}>{i.label}</Link>)}</nav>;
 }

@@ -1,22 +1,28 @@
-/* Design tokens — mirrors src/styles/tokens.ts. The ONLY place raw colours/fonts/sizes live. */
+/* Design tokens — mirrors src/styles/tokens.ts. The ONLY place raw colours/fonts/sizes live.
+   v2 (Claude Design redesign): tinted page + white surfaces, indigo primary, softer radius/shadows, ink hero surface. */
 :root {
-  --color-bg: #f5f6f8; --color-surface: #ffffff; --color-surface-alt: #f0f2f5; --color-border: #dfe3e8; --color-border-strong: #c5ccd4;
-  --color-text: #1b1f24; --color-text-muted: #5b6570; --color-text-inverse: #ffffff;
-  --color-primary: #1f5fbf; --color-primary-hover: #184d9b; --color-primary-soft: #e7effb;
-  --color-accent: #0f8a7a; --color-accent-soft: #e3f4f1;
-  --color-success: #1e7d3c; --color-success-soft: #e5f4ea; --color-warning: #a15c00; --color-warning-soft: #fdf1de;
-  --color-danger: #b42318; --color-danger-soft: #fdeceb; --color-info: #2b5bb5; --color-info-soft: #e8eefb;
-  --color-bronze: #9a6b3f; --color-silver: #6f7a86; --color-gold: #a57a00; --color-platinum: #4b5bab;
-  --color-overlay: rgba(16, 24, 40, 0.45); --color-focus: #7aa7ef;
+  --color-bg: #f3f4f8; --color-surface: #ffffff; --color-surface-alt: #f6f7fb; --color-border: #e7e9f0; --color-border-strong: #d0d4e0;
+  --color-text: #13152b; --color-text-muted: #5e627a; --color-text-inverse: #ffffff;
+  --color-primary: #3a3fd0; --color-primary-hover: #2d31ab; --color-primary-soft: #eceefd;
+  --color-accent: #0b8a6e; --color-accent-soft: #e1f4ee;
+  --color-success: #17803d; --color-success-soft: #e5f5eb; --color-warning: #b25a05; --color-warning-soft: #fdf1e0;
+  --color-danger: #c4262e; --color-danger-soft: #fdeced; --color-info: #3563c9; --color-info-soft: #eaf0fc;
+  --color-bronze: #9a5f2e; --color-silver: #69738a; --color-gold: #a87800; --color-platinum: #3d6b8c;
+  --color-overlay: rgba(19, 21, 43, 0.45); --color-focus: #8f93f0;
+  /* ink: one dark hero surface per page */
+  --color-ink: #15173a; --color-ink-raised: #22255a; --color-ink-border: rgba(255,255,255,.10); --color-text-inverse-muted: rgba(255,255,255,.70);
+  --color-success-on-ink: #3fbf75; --color-warning-on-ink: #e8a23a; --color-danger-on-ink: #ef5a5f; --color-danger-on-ink-text: #ff9a9d;
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-size-xs: 12px; --font-size-sm: 13px; --font-size-md: 14px; --font-size-lg: 16px; --font-size-xl: 20px; --font-size-2xl: 24px; --font-size-3xl: 30px;
+  --font-size-xs: 12px; --font-size-sm: 13px; --font-size-md: 14px; --font-size-lg: 16px; --font-size-xl: 20px; --font-size-2xl: 24px; --font-size-3xl: 32px; --font-size-4xl: 44px;
   --font-weight-regular: 400; --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700;
   --line-height-tight: 1.25; --line-height-normal: 1.5;
 
-  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; --radius-pill: 999px;
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
-  --shadow-sm: 0 1px 2px rgba(16,24,40,.06); --shadow-md: 0 4px 12px rgba(16,24,40,.08); --shadow-lg: 0 12px 32px rgba(16,24,40,.16);
-  --layout-sidebar: 232px; --layout-max-content: 1200px;
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 20px; --radius-pill: 999px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+  --shadow-sm: 0 1px 2px rgba(19,21,43,.04), 0 1px 4px rgba(19,21,43,.04);
+  --shadow-md: 0 1px 2px rgba(19,21,43,.04), 0 8px 24px rgba(19,21,43,.06);
+  --shadow-lg: 0 24px 56px rgba(19,21,43,.16);
+  --layout-sidebar: 248px; --layout-max-content: 1200px;
 }
