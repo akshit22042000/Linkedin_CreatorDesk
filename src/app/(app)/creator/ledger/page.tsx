@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireCtx } from "@/server/auth/ctx";
 import { actingCreator } from "@/server/services/creators";
 import { ledger, PAYMENT_LABEL, paymentTone } from "@/server/services/money";
-import { ActionForm, Badge, ButtonLink, Card, Input, LinkTabs, StatTile, Submit, Table } from "@/components/ui";
+import { ActionForm, Badge, BarChart, ButtonLink, Card, HBarList, HeroMoneyCard, Input, LinkTabs, Submit, Table } from "@/components/ui";
 import { formatDate, formatINR } from "@/lib/format";
 import { addOffAction, offDeleteAction, offPaidAction } from "./actions";
 
@@ -14,21 +14,28 @@ export default async function Ledger({ searchParams }: { searchParams: Promise<{
   const c = await actingCreator(ctx, sp.creator ?? null);
   const L = await ledger(ctx, c.id);
   const tab = sp.tab ?? "overview";
+  const months = [...L.byMonth].slice(0, 6).reverse().map((m) => ({ ...m, label: new Intl.DateTimeFormat("en-IN", { month: "short" }).format(new Date(`${m.month}-01T00:00:00Z`)) }));
   const q = (t: string) => `/creator/ledger?tab=${t}${sp.creator ? `&creator=${sp.creator}` : ""}`;
   return (
-    <div className="stack">
-      <div className="page-head"><div><h1>Ledger</h1><p>{c.name} · everything billed, received and outstanding — on and off CreatorDesk.</p></div><ButtonLink href={`/api/ledger?creator=${c.id}`}>Export CSV</ButtonLink></div>
-      <div className="grid-4">
-        <StatTile label="Billed (incl. GST)" value={formatINR(L.totals.billed)} />
-        <StatTile label="Received" value={formatINR(L.totals.received)} />
-        <StatTile label="Outstanding" value={formatINR(L.totals.outstanding)} sub={L.totals.overdue ? <span className="danger-text">{formatINR(L.totals.overdue)} overdue</span> : "Nothing overdue"} />
-        <StatTile label="TDS deducted" value={formatINR(L.totals.tds)} sub="Claim in your ITR (check Form 26AS)" />
-      </div>
+    <>
+      <div className="page-head"><div><h1>Ledger</h1><p>{c.name} · everything billed, received and outstanding, on and off CreatorDesk.</p></div><ButtonLink href={`/api/ledger?creator=${c.id}`}>Export CSV</ButtonLink></div>
+      <HeroMoneyCard label="Received so far" amount={formatINR(L.totals.received)} caption={`Billed ${formatINR(L.totals.billed)} including GST`}
+        segments={[{ label: "Received", value: L.totals.received, tone: "success" }, { label: "Outstanding", value: Math.max(0, L.totals.outstanding - L.totals.overdue), tone: "warning" }, { label: "Overdue", value: L.totals.overdue, tone: "danger" }]}
+        tiles={[
+          { label: "Outstanding", value: formatINR(L.totals.outstanding), caption: "Not yet received" },
+          ...(L.totals.overdue ? [{ label: "Overdue", value: formatINR(L.totals.overdue), caption: "Send a reminder from the deal", tone: "danger" as const, flag: "Action" }] : []),
+          { label: "TDS deducted", value: formatINR(L.totals.tds), caption: "Claim in your ITR (check Form 26AS)" },
+        ]} />
+      <div>
       <LinkTabs active={tab} tabs={[{ key: "overview", label: "Overview", href: q("overview") }, { key: "invoices", label: `Invoices (${L.invoices.length})`, href: q("invoices") }, { key: "payments", label: "Payments", href: q("payments") }, { key: "offplatform", label: `Off-platform (${L.offplatform.length})`, href: q("offplatform") }]} />
       {tab === "overview" && (
-        <div className="grid-2">
-          <Card title="By month"><Table rowKey={(r) => r.month} rows={L.byMonth} empty="No activity yet" columns={[{ key: "m", header: "Month", render: (r) => r.month }, { key: "b", header: "Billed", render: (r) => formatINR(r.billed) }, { key: "r", header: "Received", render: (r) => formatINR(r.received) }]} /></Card>
-          <Card title="By brand"><Table rowKey={(r) => r.brand} rows={L.byBrand} empty="No brands yet" columns={[{ key: "b", header: "Brand", render: (r) => r.brand }, { key: "bi", header: "Billed", render: (r) => formatINR(r.billed) }, { key: "r", header: "Received", render: (r) => formatINR(r.received) }, { key: "o", header: "Outstanding", render: (r) => formatINR(r.outstanding) }]} /></Card>
+        <div className="grid-hero" style={{ alignItems: "start" }}>
+          <Card title="By month" subtitle="Billed vs received, last 6 months">
+            {months.length ? <BarChart grouped categories={months.map((m) => m.label)} series={[{ key: "b", label: "Billed", tone: "primary", values: months.map((m) => m.billed / 100) }, { key: "r", label: "Received", tone: "success", values: months.map((m) => m.received / 100) }]} /> : <p className="small muted">No activity yet.</p>}
+          </Card>
+          <Card title="By brand" subtitle="Billed, with what's still outstanding">
+            {L.byBrand.length ? <HBarList rows={L.byBrand.slice(0, 8).map((r) => ({ label: <span>{r.brand}{r.outstanding > 0 && <span className="xs warning-text" style={{ display: "block" }}>{formatINR(r.outstanding)} due</span>}</span>, value: r.billed, display: formatINR(r.billed) }))} /> : <p className="small muted">No brands yet.</p>}
+          </Card>
         </div>
       )}
       {tab === "invoices" && <Card><Table rowKey={(r) => r.inv.id} rows={L.invoices} empty="No invoices yet — raise one from a deal after your post is verified." columns={[
@@ -68,6 +75,7 @@ export default async function Ledger({ searchParams }: { searchParams: Promise<{
           ]} /></Card>
         </>
       )}
-    </div>
+      </div>
+    </>
   );
 }

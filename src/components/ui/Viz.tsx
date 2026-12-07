@@ -93,14 +93,14 @@ export function HBarList({ rows, max, tone = "primary" }: { rows: { label: React
 }
 
 // ── Stacked vertical bar chart ────────────────────────────
-export function BarChart({ categories, series }: { categories: string[]; series: { key: string; label: string; tone: SegTone; values: number[] }[] }) {
+export function BarChart({ categories, series, grouped }: { categories: string[]; series: { key: string; label: string; tone: SegTone; values: number[] }[]; grouped?: boolean }) {
   const totals = categories.map((_, i) => series.reduce((a, s) => a + (s.values[i] ?? 0), 0));
-  const max = Math.max(1, ...totals);
+  const max = Math.max(1, ...(grouped ? series.flatMap((s) => s.values) : totals));
   return (
     <div className="barchart">
       <div className="cols">
         {categories.map((c, i) => (
-          <div className="col" key={c} title={`${c}: ${series.map((s) => `${s.label} ${s.values[i] ?? 0}`).join(", ")}`}>
+          <div className={grouped ? "col grouped" : "col"} key={c} title={`${c}: ${series.map((s) => `${s.label} ${s.values[i] ?? 0}`).join(", ")}`}>
             {series.map((s) => (s.values[i] ?? 0) > 0 && <span key={s.key} className={`seg-${s.tone}`} style={{ height: `${((s.values[i] ?? 0) / max) * 100}%` }} />)}
           </div>
         ))}
