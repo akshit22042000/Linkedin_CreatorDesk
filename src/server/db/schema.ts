@@ -349,6 +349,8 @@ export const agreements = pgTable("agreements", {
   brandAgreedAt: ts("brand_agreed_at"), brandAgreedIp: text("brand_agreed_ip"), brandAgreedBy: text("brand_agreed_by"),
   creatorAgreedAt: ts("creator_agreed_at"), creatorAgreedIp: text("creator_agreed_ip"), creatorAgreedBy: text("creator_agreed_by"),
   lockedAt: ts("locked_at"),
+  // Optional copy signed outside the app (e.g. Aadhaar eSign) and uploaded by either side
+  signedPdfUrl: text("signed_pdf_url"), signedUploadedBy: text("signed_uploaded_by"), signedUploadedAt: ts("signed_uploaded_at"),
   createdAt: created(),
 });
 
@@ -437,6 +439,8 @@ export const invoices = pgTable("invoices", {
   notes: text("notes").notNull().default(""),
   pdfUrl: text("pdf_url"),
   uploaded: boolean("uploaded").notNull().default(false),
+  // GST e-invoicing: filled in by the creator after registering the invoice on the government IRP
+  irn: text("irn"), irnAckNo: text("irn_ack_no"), irnAckDate: ts("irn_ack_date"), irnQr: text("irn_qr"),
   sentAt: ts("sent_at"),
   createdAt: created(),
 }, (t) => [uniqueIndex("invoice_number_uq").on(t.creatorId, t.number)]);

@@ -1,10 +1,11 @@
 "use server";
 import { action } from "@/server/action";
+import { UserError } from "@/server/authz";
 import { bool, int, str } from "@/lib/form";
 import { clientIp } from "@/server/auth/session";
 import { requireCtx } from "@/server/auth/ctx";
 import { postMessage, transition, loadDeal } from "@/server/services/deals";
-import { acceptOffer, agree, makeOffer, priceHelper } from "@/server/services/negotiation";
+import { acceptOffer, agree, makeOffer, priceHelper, uploadSignedAgreement } from "@/server/services/negotiation";
 import { db } from "@/server/db/client";
 import { disputes } from "@/server/db/schema";
 import type { Event } from "@/server/lifecycle";
@@ -57,3 +58,10 @@ export async function priceHelperAction(dealId: string, deliverables: { postType
   await loadDeal(ctx, dealId);
   return priceHelper(ctx, dealId, deliverables);
 }
+
+export const signedAgreementAction = action(async (ctx, fd) => {
+  const f = fd.get("file");
+  if (!(f instanceof File) || f.size === 0) throw new UserError("Choose the signed PDF");
+  await uploadSignedAgreement(ctx, str(fd, "agreementId"), f);
+  return { ok: true, message: "Signed agreement attached" };
+});

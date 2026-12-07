@@ -118,10 +118,28 @@ export async function invoicePdf(ctx: Ctx, invoiceId: string): Promise<{ bytes: 
   d.kv(rows, 300);
   d.h("Payment details");
   d.kv([["UPI", p.upi || "-"], ["Bank", p.bank ? `${p.bank.bankName} - ${p.bank.accountName} - A/c ${p.bank.accountNumber} - IFSC ${p.bank.ifsc}` : "-"]]);
+  if (inv.irn) {
+    d.h("e-Invoice");
+    d.kv([["IRN", inv.irn], ["Ack no.", inv.irnAckNo ?? "-"], ["Ack date", inv.irnAckDate ? formatDate(inv.irnAckDate) : "-"]]);
+    if (inv.irnQr) { const QR = await import("qrcode"); const png = await QR.toBuffer(inv.irnQr, { errorCorrectionLevel: "M", margin: 1, width: 300 }); d.space(4); await d.image(new Uint8Array(png), "image/png", 110, 110); }
+  }
   if (inv.notes) d.space(6).text(inv.notes, { size: 9, color: "muted" });
   if (c.signatureUrl) { const sig = await readUpload(c.signatureUrl); if (sig && /png|jpe?g/.test(sig.mime)) { d.space(10); await d.image(sig.bytes, sig.mime); d.text("Authorised signatory", { size: 8, color: "muted" }); } }
   d.footer("Generated with CreatorDesk. Tax figures are computed from configured rates - please verify with your CA.");
   return { bytes: await d.save(), name: `${inv.number.replace(/\//g, "-")}.pdf` };
+}
+
+/** GST e-invoice details, entered by the creator after registering the invoice on the government IRP. */
+export async function setEinvoice(ctx: Ctx, invoiceId: string, d: { irn: string; ackNo: string; ackDate: Date | null; qr: string }) {
+  const inv = await invoiceAccess(ctx, invoiceId);
+  if (!ctx.creatorIds.includes(inv.creatorId)) throw new AuthzError("Only the creator can add e-invoice details");
+  if (inv.uploaded) throw new UserError("This invoice is your own uploaded PDF — add the IRN to that document instead");
+  const irn = d.irn.trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(irn)) throw new UserError("An IRN is 64 characters (0–9, a–f), as shown on the IRP");
+  if (!/^\d{10,20}$/.test(d.ackNo.trim())) throw new UserError("The acknowledgement number is 10–20 digits");
+  if (d.qr.trim().length < 20) throw new UserError("Paste the signed QR code text from the IRP response");
+  await db.update(invoices).set({ irn, irnAckNo: d.ackNo.trim(), irnAckDate: d.ackDate, irnQr: d.qr.trim() }).where(eq(invoices.id, inv.id));
+  await audit(ctx.user.id, "invoice_einvoice", "invoice", inv.id, { irn });
 }
 
 // ───────────────────────── payments

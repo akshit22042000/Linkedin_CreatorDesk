@@ -2,7 +2,7 @@
 import { action } from "@/server/action";
 import { date, file, int, optStr, str } from "@/lib/form";
 import { saveUpload } from "@/server/storage";
-import { confirmReceipt, createInvoice, markPaid, rate } from "@/server/services/money";
+import { confirmReceipt, createInvoice, markPaid, rate, setEinvoice } from "@/server/services/money";
 import { UserError } from "@/server/authz";
 import { formatINR } from "@/lib/format";
 
@@ -23,4 +23,9 @@ export const rateAction = action(async (ctx, fd) => {
   for (const [k, v] of fd.entries()) if (k.startsWith("score_")) scores[k.slice(6)] = Number(v);
   await rate(ctx, str(fd, "dealId"), scores, str(fd, "comment"));
   return { ok: true, message: "Thanks for rating" };
+});
+
+export const einvoiceAction = action(async (ctx, fd) => {
+  await setEinvoice(ctx, str(fd, "invoiceId"), { irn: str(fd, "irn"), ackNo: str(fd, "ackNo"), ackDate: date(fd, "ackDate"), qr: str(fd, "qr") });
+  return { ok: true, message: "e-Invoice details added — they now print on the PDF" };
 });

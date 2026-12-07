@@ -4,7 +4,7 @@ import { thread, type LoadedDeal } from "@/server/services/deals";
 import type { Ctx } from "@/server/auth/ctx";
 import { labelOf, type Taxonomy } from "@/server/services/taxonomy";
 import { OfferForm } from "./OfferForm";
-import { acceptAction, agreeAction, messageAction, offerAction, priceHelperAction } from "@/app/(app)/deals/[id]/actions";
+import { acceptAction, agreeAction, messageAction, offerAction, priceHelperAction, signedAgreementAction } from "@/app/(app)/deals/[id]/actions";
 import { formatDate, formatINR } from "@/lib/format";
 import { getRateCard } from "@/server/services/creators";
 import { db } from "@/server/db/client";
@@ -37,7 +37,21 @@ export async function Negotiation({ l, ctx, tax }: { l: LoadedDeal; ctx: Ctx; ta
             <p className="xs muted">Your click is timestamped and your IP address logged.</p>
           </Card>
         )}
-        {signed.filter((a) => a.lockedAt).slice(0, 1).map((a) => <div key={a.id} className="alert alert-success">Locked {formatDate(a.lockedAt, true)} · <a href={a.pdfUrl ?? "#"} target="_blank" rel="noreferrer">Agreement PDF</a> · brand IP {a.brandAgreedIp} · creator IP {a.creatorAgreedIp}</div>)}
+        {signed.filter((a) => a.lockedAt).slice(0, 1).map((a) => (
+          <div key={a.id} className="stack-sm">
+            <div className="alert alert-success">Locked {formatDate(a.lockedAt, true)} · <a href={a.pdfUrl ?? "#"} target="_blank" rel="noreferrer">Agreement PDF</a> · brand IP {a.brandAgreedIp} · creator IP {a.creatorAgreedIp}{a.signedPdfUrl && <> · <a href={a.signedPdfUrl} target="_blank" rel="noreferrer">Signed copy</a> ({formatDate(a.signedUploadedAt)})</>}</div>
+            {!a.signedPdfUrl && l.canWrite && l.side !== "admin" && (
+              <details><summary className="small">Attach a signed copy (optional, e.g. Aadhaar eSign)</summary>
+                <ActionForm action={signedAgreementAction} className="row">
+                  <input type="hidden" name="agreementId" value={a.id} />
+                  <input type="file" name="file" accept="application/pdf" required aria-label="Signed agreement PDF" />
+                  <Submit size="sm" variant="secondary">Upload</Submit>
+                </ActionForm>
+                <p className="xs muted">Download the agreement PDF, sign it in any e-sign service, and upload the signed PDF here. Both sides can open it.</p>
+              </details>
+            )}
+          </div>
+        ))}
         {offers.length === 0 ? <EmptyState title="No offers yet" body={l.side === "brand" ? "Send a structured offer to start." : "The brand will send an offer, or you can propose one once shortlisted."} /> : offers.map(({ o, author }, i) => {
           const diff = offerDiff(offers[i + 1]?.o ?? null, o);
           return (

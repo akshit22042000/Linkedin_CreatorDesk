@@ -175,3 +175,20 @@ export async function priceHelper(ctx: Ctx, dealId: string, deliverables: { post
   for (const d of deliverables) bench[d.postType] = niche ? await rateBenchmark(niche, l.creator.followers, d.postType) : null;
   return suggestPrice({ deliverables, rateCard: rateMap(rc.rates), benchmark: bench, addOns: [] }, ctx.user.id);
 }
+
+/** Attach a copy of the locked agreement that was signed outside CreatorDesk (e.g. Aadhaar eSign, DocuSign). */
+export async function uploadSignedAgreement(ctx: Ctx, agreementId: string, file: File) {
+  const a = await db.query.agreements.findFirst({ where: eq(agreements.id, agreementId) });
+  if (!a) throw new UserError("Agreement not found");
+  const l = await loadDeal(ctx, a.dealId);
+  if (!l.canWrite || l.side === "admin") throw new AuthzError();
+  if (!a.lockedAt) throw new UserError("Both sides need to agree in CreatorDesk before a signed copy can be attached");
+  if (file.type !== "application/pdf") throw new UserError("Upload the signed agreement as a PDF");
+  const { saveUpload } = await import("../storage");
+  const up = await saveUpload(file, { ownerUserId: ctx.user.id, purpose: "agreements" });
+  await db.update(agreements).set({ signedPdfUrl: up.url, signedUploadedBy: ctx.user.id, signedUploadedAt: new Date() }).where(eq(agreements.id, a.id));
+  await logActivity(ctx, a.dealId, "agreement_signed_copy", "Signed copy of the agreement attached");
+  await audit(ctx.user.id, "agreement_signed_copy", "agreement", a.id, { file: up.url });
+  const p = await dealParticipants(a.dealId);
+  await notify(l.side === "brand" ? p.creator : p.brand, { type: "agreement", title: `Signed agreement attached · ${l.campaign.title}`, body: "A signed copy of the agreement was uploaded to the deal.", link: `/deals/${a.dealId}?tab=negotiation` });
+}

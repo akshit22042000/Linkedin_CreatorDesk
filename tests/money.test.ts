@@ -116,3 +116,17 @@ describe("invoices & payments", () => {
     await expect(ledger(stranger.ctx, c.creator.id)).rejects.toThrow();
   });
 });
+
+describe("GST e-invoice details", () => {
+  it("validates IRN details and prints them with a QR on the PDF", async () => {
+    const { c, b, dealId } = await fixture(null);
+    const inv = await createInvoice(c.ctx, dealId, { lineItems: items, placeOfSupply: "29", dueInDays: 15, tdsSection: null, notes: "" });
+    expect(inv.tdsAmount).toBe(0);
+    const { setEinvoice } = await import("@/server/services/money");
+    await expect(setEinvoice(c.ctx, inv.id, { irn: "abc", ackNo: "1234567890", ackDate: null, qr: "x".repeat(40) })).rejects.toThrow(/64 characters/);
+    await expect(setEinvoice(b.ctx, inv.id, { irn: "a".repeat(64), ackNo: "1234567890", ackDate: null, qr: "x".repeat(40) })).rejects.toThrow();
+    await setEinvoice(c.ctx, inv.id, { irn: "a1".repeat(32), ackNo: "112010036563310", ackDate: new Date(), qr: "eyJhbGciOiJSUzI1NiJ9.signed-qr-payload.sig" });
+    const pdf = await invoicePdf(c.ctx, inv.id);
+    expect(pdf.bytes.length).toBeGreaterThan(5000);
+  });
+});

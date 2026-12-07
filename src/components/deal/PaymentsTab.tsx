@@ -4,7 +4,8 @@ import type { LoadedDeal } from "@/server/services/deals";
 import { dealInvoices, dealPayments, dealRatings, invoicePrefill, PAYMENT_LABEL, paymentTone, RATING_DIMS } from "@/server/services/money";
 import { STATES } from "@/lib/india";
 import { formatDate, formatINR } from "@/lib/format";
-import { confirmAction, invoiceAction, markPaidAction, rateAction } from "@/app/(app)/deals/[id]/money-actions";
+import { confirmAction, einvoiceAction, invoiceAction, markPaidAction, rateAction } from "@/app/(app)/deals/[id]/money-actions";
+import { Input } from "@/components/ui";
 import { InvoiceForm } from "./InvoiceForm";
 
 export async function PaymentsTab({ l, ctx }: { l: LoadedDeal; ctx: Ctx }) {
@@ -36,9 +37,22 @@ export async function PaymentsTab({ l, ctx }: { l: LoadedDeal; ctx: Ctx }) {
             { key: "tds", header: "TDS", render: (r) => r.tdsAmount ? `${formatINR(r.tdsAmount)} (${r.tdsSection})` : "—" },
             { key: "net", header: "Net receivable", render: (r) => <strong>{formatINR(r.netReceivable)}</strong> },
             { key: "due", header: "Due", render: (r) => formatDate(r.dueDate) },
-            { key: "u", header: "", render: (r) => r.uploaded ? <Badge>Uploaded PDF</Badge> : <Badge>Generated</Badge> },
+            { key: "u", header: "", render: (r) => <span className="row" style={{ gap: 6 }}>{r.uploaded ? <Badge>Uploaded PDF</Badge> : <Badge>Generated</Badge>}{r.irn && <Badge tone="success" title={`IRN ${r.irn}`}>e-Invoice</Badge>}</span> },
           ]} />
         )}
+        {creator && invs.filter((r) => !r.uploaded && !r.irn).map((r) => (
+          <details key={r.id} style={{ marginTop: 12 }}>
+            <summary className="small">Add GST e-invoice (IRN) details to {r.number}</summary>
+            <p className="xs muted">Only needed if your turnover makes e-invoicing mandatory. Generate the IRN on the government portal (einvoice1.gst.gov.in or your GSP), then paste the details here. They print on the invoice PDF with the signed QR code.</p>
+            <ActionForm action={einvoiceAction} className="stack-sm">
+              <input type="hidden" name="invoiceId" value={r.id} />
+              <Input label="IRN (64 characters)" name="irn" required minLength={64} maxLength={64} className="input mono" />
+              <div className="grid-2"><Input label="Ack no." name="ackNo" required inputMode="numeric" /><Input label="Ack date" name="ackDate" type="date" /></div>
+              <Textarea label="Signed QR code (text from the IRP)" name="qr" rows={3} required />
+              <div><Submit size="sm">Save e-invoice details</Submit></div>
+            </ActionForm>
+          </details>
+        ))}
       </Card>
       <Card title="Payment schedule">
         {pays.length === 0 ? <EmptyState title="No payments scheduled" body="Milestones are created when the deal is locked." /> : (

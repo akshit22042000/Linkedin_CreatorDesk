@@ -15,6 +15,13 @@
       "when": 1796625750200,
       "tag": "0001_concerned_luke_cage",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796626368848,
+      "tag": "0002_open_sabra",
+      "breakpoints": true
     }
   ]
 }
