@@ -18,10 +18,10 @@ export async function GET(req: NextRequest) {
     const g = await googleExchange(code);
     if (!g.email_verified) throw new Error("Google email not verified");
     let u = await db.query.users.findFirst({ where: eq(users.googleSub, g.sub) }) ?? await db.query.users.findFirst({ where: eq(users.email, g.email.toLowerCase()) });
-    if (u && !u.googleSub) await db.update(users).set({ googleSub: g.sub }).where(eq(users.id, u.id));
+    if (u && (!u.googleSub || !u.emailVerifiedAt)) await db.update(users).set({ googleSub: u.googleSub ?? g.sub, emailVerifiedAt: u.emailVerifiedAt ?? new Date() }).where(eq(users.id, u.id));
     // New Google users start as creators (the most common self-serve role); they can contact support to switch.
-    u ??= await createAccount({ email: g.email, name: g.name, password: "", role: "creator", consent: true, googleSub: g.sub, avatarUrl: g.picture, passwordless: true });
-    if (u.status === "banned") throw new Error("Account banned");
+    u ??= await createAccount({ email: g.email, name: g.name, password: "", role: "creator", consent: true, googleSub: g.sub, avatarUrl: g.picture, passwordless: true, emailVerified: true });
+    if (u.status === "banned" || u.deletedAt) throw new Error("Account banned");
     await createSession(u.id);
     return NextResponse.redirect(new URL(u.role === "creator" ? "/creator" : homeFor(u), base));
   } catch (e) {

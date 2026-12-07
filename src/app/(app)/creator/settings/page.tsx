@@ -5,15 +5,68 @@ import { savePayoutAction } from "../actions";
 import { myManagerLinks } from "@/server/services/platform";
 import { Badge } from "@/components/ui";
 import { deleteAccountAction, managerAction } from "./privacy-actions";
+import { changePasswordAction, resendVerificationAction, savePrefsAction } from "./account-actions";
+import { NOTIF_CATEGORIES } from "@/lib/notif-categories";
+import { wants } from "@/server/notify";
+import { linkedinEnabled } from "@/server/auth/linkedin";
+import { emailConfigured, appUrl } from "@/server/email";
+import { CopyField } from "@/components/ui/CopyField";
+import { db } from "@/server/db/client";
+import { users } from "@/server/db/schema";
+import { desc, eq } from "drizzle-orm";
 
-export default async function Settings() {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ linkedin?: string; error?: string }> }) {
+  const sp = await searchParams;
   const ctx = await requireCtx();
   const c = ctx.creatorId ? await actingCreator(ctx) : null;
   const m = c ? maskedPayout(c) : null;
   const links = ctx.role === "creator" ? await myManagerLinks(ctx) : [];
+  const referred = await db.select({ name: users.name, role: users.role, createdAt: users.createdAt }).from(users).where(eq(users.referredBy, ctx.user.id)).orderBy(desc(users.createdAt)).limit(20);
   return (
     <div className="stack">
-      <div className="page-head"><div><h1>Settings</h1><p>{ctx.user.email}</p></div></div>
+      <div className="page-head"><div><div className="eyebrow">Account</div><h1>Settings</h1><p>{ctx.user.email}</p></div></div>
+      {sp.error && <div className="alert alert-danger">{sp.error}</div>}
+      {sp.linkedin && <div className="alert alert-success">LinkedIn account connected.</div>}
+      <div className="grid-2">
+        <Card title="Sign-in & security">
+          <div className="stack">
+            <div className="row-between"><div><div className="small" style={{ fontWeight: 600 }}>Email</div><div className="xs muted">{ctx.user.email}</div></div>
+              {ctx.user.emailVerifiedAt ? <Badge tone="success">Confirmed</Badge> : <ActionForm action={resendVerificationAction} className="row"><Badge tone="warning">Not confirmed</Badge><Submit size="sm" variant="secondary">Send link</Submit></ActionForm>}</div>
+            <div className="row-between"><div><div className="small" style={{ fontWeight: 600 }}>LinkedIn</div><div className="xs muted">{ctx.user.linkedinVerifiedAt ? `Connected ${new Date(ctx.user.linkedinVerifiedAt).toLocaleDateString("en-IN")} via LinkedIn's official sign-in` : "Prove you own your LinkedIn account. Read-only: we never post or scrape."}</div></div>
+              {ctx.user.linkedinVerifiedAt ? <Badge tone="accent">✓ Connected</Badge> : linkedinEnabled() ? <a className="btn btn-secondary btn-sm" href="/api/auth/linkedin?mode=connect">Connect</a> : <span className="xs muted">Not configured</span>}</div>
+            <details>
+              <summary className="small" style={{ fontWeight: 600 }}>{ctx.user.passwordHash ? "Change password" : "Set a password"}</summary>
+              <ActionForm action={changePasswordAction} reset className="stack-sm">
+                {ctx.user.passwordHash && <Input label="Current password" name="current" type="password" required autoComplete="current-password" />}
+                <Input label="New password" name="password" type="password" minLength={8} required autoComplete="new-password" />
+                <Input label="Confirm new password" name="confirm" type="password" minLength={8} required autoComplete="new-password" />
+                <div><Submit size="sm">Save password</Submit></div>
+              </ActionForm>
+            </details>
+          </div>
+        </Card>
+        <Card title="Invite people" subtitle="Know a creator or brand who'd fit? Share your personal link.">
+          <div className="stack-sm">
+            {ctx.user.referralCode ? <CopyField value={`${appUrl()}/signup?ref=${ctx.user.referralCode}`} /> : <p className="small muted">Your invite link will appear here.</p>}
+            {referred.length > 0 ? <div className="stack-sm"><span className="small" style={{ fontWeight: 600 }}>{referred.length} joined through your link</span>{referred.map((r, i) => <div key={i} className="row-between xs"><span>{r.name}</span><span className="muted">{r.role} · {new Date(r.createdAt).toLocaleDateString("en-IN")}</span></div>)}</div> : <p className="xs muted">Nobody has joined through your link yet.</p>}
+            <p className="xs muted">There are no cash rewards or Karma for referrals.</p>
+          </div>
+        </Card>
+      </div>
+      <Card title="Notifications" subtitle={emailConfigured() ? "In-app alerts are always on. Choose what also reaches your inbox or WhatsApp." : "In-app alerts are always on. Email delivery isn't configured on this server yet, so emails are only logged."}>
+        <ActionForm action={savePrefsAction}>
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th>Type</th><th style={{ width: 90 }}>Email</th><th style={{ width: 110 }}>WhatsApp</th></tr></thead>
+            <tbody>{NOTIF_CATEGORIES.map((c) => (
+              <tr key={c.key}><td><div style={{ fontWeight: 600 }}>{c.label}</div><div className="xs muted">{c.hint}</div></td>
+                <td><input type="checkbox" name={`${c.key}_email`} defaultChecked={wants(ctx.user.notifPrefs ?? {}, c.key, "email")} aria-label={`${c.label} by email`} /></td>
+                <td><input type="checkbox" name={`${c.key}_whatsapp`} defaultChecked={wants(ctx.user.notifPrefs ?? {}, c.key, "whatsapp")} aria-label={`${c.label} on WhatsApp`} /></td></tr>
+            ))}</tbody>
+          </table></div>
+          <div className="grid-2"><Input label="WhatsApp number" name="phone" type="tel" placeholder="+91 98765 43210" defaultValue={ctx.user.phone ?? ""} hint="Only used for alerts you switch on above." /></div>
+          <div><Submit>Save preferences</Submit></div>
+        </ActionForm>
+      </Card>
       {c && m && (
         <Card title="Tax & payout details">
           <dl className="kv" style={{ marginBottom: "var(--space-4)" }}><dt>PAN</dt><dd className="mono">{m.pan}</dd><dt>GSTIN</dt><dd className="mono">{m.gstin}</dd><dt>Bank</dt><dd className="mono">{m.bank}</dd><dt>UPI</dt><dd className="mono">{m.upi}</dd></dl>

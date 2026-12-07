@@ -10,7 +10,7 @@ export function BrandForm({ action, brand, gstinMasked, readOnly }: { action: (p
         <div className="grid-2">
           <Input label="Legal name" name="legalName" required defaultValue={brand?.legalName} />
           <Input label="Display name" name="displayName" required defaultValue={brand?.displayName} />
-          <Input label="GSTIN" name="gstin" placeholder={gstinMasked && gstinMasked !== "—" ? `Saved: ${gstinMasked}` : "27AAACX1234F1Z5"} hint="Leave blank to keep current" />
+          <Input label="GSTIN" name="gstin" placeholder={gstinMasked && gstinMasked !== "—" ? `Saved: ${gstinMasked}` : "27AAACX1234F1ZN"} hint="Leave blank to keep current" />
           <Input label="Industry" name="industry" defaultValue={brand?.industry ?? ""} />
           <Input label="Website" name="website" type="url" defaultValue={brand?.website ?? ""} />
           <Field label="Logo"><FileDrop name="logo" accept="image/*" /></Field>

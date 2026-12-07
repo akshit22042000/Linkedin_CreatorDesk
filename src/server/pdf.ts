@@ -1,17 +1,37 @@
-/** Server-side PDFs (pdf-lib, pure JS). Standard fonts can't render "₹", so PDFs use "Rs.". */
+/** Server-side PDFs (pdf-lib, pure JS). Embeds Noto Sans (assets/fonts) so "₹" and Indian typography render; falls back to Helvetica + "Rs." if the font files are missing. */
+import fs from "node:fs";
+import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
 import { tokens } from "@/styles/tokens";
 
 const hex = (h: string) => { const n = parseInt(h.slice(1), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const C = { text: hex(tokens.color.text), muted: hex(tokens.color.textMuted), primary: hex(tokens.color.primary), border: hex(tokens.color.border), soft: hex(tokens.color.surfaceAlt) };
-export const rs = (paise: number) => "Rs. " + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** Strip characters WinAnsi can't encode. */
-const safe = (s: string) => s.replace(/₹/g, "Rs.").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[•·]/g, "-").replace(/…/g, "...").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, "");
+const FONT_DIR = path.join(process.cwd(), "assets", "fonts");
+let fontBytes: { regular: Uint8Array; bold: Uint8Array } | null | undefined;
+function loadFonts() {
+  if (fontBytes !== undefined) return fontBytes;
+  try { fontBytes = { regular: fs.readFileSync(path.join(FONT_DIR, "NotoSans-Regular.ttf")), bold: fs.readFileSync(path.join(FONT_DIR, "NotoSans-Bold.ttf")) }; }
+  catch { console.warn("[pdf] Noto Sans not found in assets/fonts — falling back to Helvetica (no ₹ glyph)"); fontBytes = null; }
+  return fontBytes;
+}
+const unicodeOk = () => !!loadFonts();
+export const rs = (paise: number) => (unicodeOk() ? "₹" : "Rs. ") + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Keep text the embedded font can draw: Noto covers Latin + ₹ + typographic punctuation; WinAnsi fallback is stricter. */
+const safe = (s: string) => unicodeOk()
+  ? s.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F\u200D]/gu, "").replace(/[^\P{C}\n]/gu, "")
+  : s.replace(/₹/g, "Rs.").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[•·]/g, "-").replace(/…/g, "...").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, "");
 
 export class Doc {
   private pdf!: PDFDocument; private page!: PDFPage; private font!: PDFFont; private bold!: PDFFont;
   private y = 0; readonly margin = 48; readonly width = 595.28; readonly height = 841.89;
-  static async create() { const d = new Doc(); d.pdf = await PDFDocument.create(); d.font = await d.pdf.embedFont(StandardFonts.Helvetica); d.bold = await d.pdf.embedFont(StandardFonts.HelveticaBold); d.addPage(); return d; }
+  static async create() {
+    const d = new Doc(); d.pdf = await PDFDocument.create();
+    const f = loadFonts();
+    if (f) { d.pdf.registerFontkit(fontkit); d.font = await d.pdf.embedFont(f.regular, { subset: true }); d.bold = await d.pdf.embedFont(f.bold, { subset: true }); }
+    else { d.font = await d.pdf.embedFont(StandardFonts.Helvetica); d.bold = await d.pdf.embedFont(StandardFonts.HelveticaBold); }
+    d.addPage(); return d;
+  }
   private addPage() { this.page = this.pdf.addPage([this.width, this.height]); this.y = this.height - this.margin; }
   private ensure(h: number) { if (this.y - h < this.margin) this.addPage(); }
   get inner() { return this.width - this.margin * 2; }

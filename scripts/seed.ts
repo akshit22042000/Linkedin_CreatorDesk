@@ -3,6 +3,7 @@
  * 6 campaigns across lifecycle stages, negotiations, drafts, invoices, payments, ratings and Karma activity.
  * Idempotent only via `npm run db:reset` (wipes the PGlite dir first).
  */
+import { gstinCheckDigit } from "../src/lib/india";
 import { sql } from "drizzle-orm";
 import { db, ensureMigrated } from "../src/server/db/client";
 import * as s from "../src/server/db/schema";
@@ -76,8 +77,10 @@ async function main() {
   ]);
 
   // ── users
+  let refSeq = 0;
+  const withCheck = (g14: string) => g14 + gstinCheckDigit(g14);
   const mkUser = async (email: string, name: string, role: (typeof s.userRole.enumValues)[number], isAdmin = false) =>
-    (await db.insert(s.users).values({ email, name, role, isAdmin, passwordHash: PW, consentAt: ago(60), createdAt: ago(60 + Math.floor(rand() * 60)) }).returning())[0]!;
+    (await db.insert(s.users).values({ email, name, role, isAdmin, passwordHash: PW, consentAt: ago(60), emailVerifiedAt: ago(59), referralCode: `CDDEMO${String(++refSeq).padStart(2, "0")}`, createdAt: ago(60 + Math.floor(rand() * 60)) }).returning())[0]!;
 
   const admin = await mkUser("admin@demo.in", "Platform Admin", "admin", true);
   void admin;
@@ -90,9 +93,9 @@ async function main() {
     const [b] = await db.insert(s.brands).values({ orgId: o!.id, legalName: legal, displayName: name, gstinEnc: encrypt(gstin), stateCode: gstin.slice(0, 2), billingAddress: address, website: `https://${name.toLowerCase().replace(/\W+/g, "")}.example.in`, industry, verified: true }).returning();
     return { u, o: o!, b: b! };
   };
-  const paisa = await mkBrandOrg("brand@demo.in", "Neha Arora", "PaisaPlus", "PaisaPlus Fintech Private Limited", "29AAHCP1234K1Z5", "Fintech", "4th Floor, Prestige Tech Park, Outer Ring Road, Bengaluru 560103");
-  const kite = await mkBrandOrg("brand2@demo.in", "Sameer Khanna", "Kitebyte Cloud", "Kitebyte Technologies Private Limited", "27AAJCK5678L1Z2", "SaaS / Cloud", "Unit 702, Bandra Kurla Complex, Mumbai 400051");
-  const hire = await mkBrandOrg("brand3@demo.in", "Ritu Saxena", "TalentBridge", "TalentBridge HR Solutions LLP", "07AAQFT9012M1Z8", "HR Tech", "B-12, Connaught Place, New Delhi 110001");
+  const paisa = await mkBrandOrg("brand@demo.in", "Neha Arora", "PaisaPlus", "PaisaPlus Fintech Private Limited", "29AAHCP1234K1Z9", "Fintech", "4th Floor, Prestige Tech Park, Outer Ring Road, Bengaluru 560103");
+  const kite = await mkBrandOrg("brand2@demo.in", "Sameer Khanna", "Kitebyte Cloud", "Kitebyte Technologies Private Limited", "27AAJCK5678L1ZQ", "SaaS / Cloud", "Unit 702, Bandra Kurla Complex, Mumbai 400051");
+  const hire = await mkBrandOrg("brand3@demo.in", "Ritu Saxena", "TalentBridge", "TalentBridge HR Solutions LLP", "07AAQFT9012M1ZK", "HR Tech", "B-12, Connaught Place, New Delhi 110001");
   // extra seats on PaisaPlus
   const pManager = await mkUser("brand.manager@demo.in", "Karan Bedi", "brand");
   const pViewer = await mkUser("brand.viewer@demo.in", "Ops Viewer", "brand");
@@ -102,8 +105,8 @@ async function main() {
   const agencyUser = await mkUser("agency@demo.in", "Tara Menon", "agency");
   const [agency] = await db.insert(s.orgs).values({ kind: "agency", name: "Spark & Co Influence", slug: "spark-co", verified: true }).returning();
   await db.insert(s.orgMembers).values({ orgId: agency!.id, userId: agencyUser.id, seatRole: "owner" });
-  const [zest] = await db.insert(s.brands).values({ orgId: agency!.id, legalName: "Zestly Wellness Private Limited", displayName: "Zestly Skincare", gstinEnc: encrypt("27AACCZ3456N1Z1"), stateCode: "27", billingAddress: "Lower Parel, Mumbai 400013", industry: "D2C / Beauty", verified: true, shareToken: "demo-zestly-report" }).returning();
-  const [learn] = await db.insert(s.brands).values({ orgId: agency!.id, legalName: "LearnLoop Edtech Private Limited", displayName: "LearnLoop", gstinEnc: encrypt("29AADCL7890P1Z3"), stateCode: "29", billingAddress: "HSR Layout, Bengaluru 560102", industry: "Edtech", verified: false }).returning();
+  const [zest] = await db.insert(s.brands).values({ orgId: agency!.id, legalName: "Zestly Wellness Private Limited", displayName: "Zestly Skincare", gstinEnc: encrypt("27AACCZ3456N1ZQ"), stateCode: "27", billingAddress: "Lower Parel, Mumbai 400013", industry: "D2C / Beauty", verified: true, shareToken: "demo-zestly-report" }).returning();
+  const [learn] = await db.insert(s.brands).values({ orgId: agency!.id, legalName: "LearnLoop Edtech Private Limited", displayName: "LearnLoop", gstinEnc: encrypt("29AADCL7890P1ZH"), stateCode: "29", billingAddress: "HSR Layout, Bengaluru 560102", industry: "Edtech", verified: false }).returning();
   const clientViewer = await mkUser("client@demo.in", "Zestly Marketing Head", "brand");
   await db.insert(s.brandViewers).values({ brandId: zest!.id, userId: clientViewer.id });
 
@@ -127,7 +130,7 @@ async function main() {
       niches, audienceTypes: aud, followers, verified: i % 4 !== 3,
       bio: `I write about ${niches.join(" and ")} for ${Math.round(followers / 1000)}k followers on LinkedIn. ${headline}.`,
       positioning: `Brands reach ${aud.join(" and ")} through practical, first-person posts.`,
-      panEnc: encrypt(`ABCDE${String(1000 + i).padStart(4, "0")}F`), gstinEnc: gst ? encrypt(`${st}ABCDE${String(1000 + i).padStart(4, "0")}F1Z${i % 10}`) : null,
+      panEnc: encrypt(`ABCDE${String(1000 + i).padStart(4, "0")}F`), gstinEnc: gst ? encrypt(withCheck(`${st}ABCDE${String(1000 + i).padStart(4, "0")}F1Z`)) : null,
       bankEnc: encrypt(JSON.stringify({ accountName: name, accountNumber: `5010${String(10000000 + i * 7919)}`, ifsc: "HDFC0001234", bankName: "HDFC Bank" })),
       upiEnc: encrypt(`${slug.split("-")[0]}@okhdfcbank`), createdAt: ago(80 - i),
     }).returning();

@@ -5,7 +5,7 @@ import { brandGuidelines, brands, orgMembers, orgs, users, brandViewers } from "
 import type { Ctx } from "../auth/ctx";
 import { AuthzError, UserError, assert, canEditBrand, canViewBrand } from "../authz";
 import { decrypt, encrypt, mask, randomToken } from "@/lib/crypto";
-import { GSTIN_RE } from "@/lib/india";
+import { isValidGstin } from "@/lib/india";
 import { audit } from "../audit";
 import { createAccount } from "./auth";
 
@@ -31,7 +31,7 @@ export async function orgBrands(ctx: Ctx) {
 
 export const BrandSchema = z.object({
   legalName: z.string().min(2).max(160), displayName: z.string().min(2).max(80),
-  gstin: z.string().toUpperCase().regex(GSTIN_RE, "Invalid GSTIN").or(z.literal("")),
+  gstin: z.string().trim().toUpperCase().refine(isValidGstin, "That GSTIN doesn't look right — check the state code and the last (check) digit").or(z.literal("")),
   billingAddress: z.string().max(400).default(""), website: z.string().url().or(z.literal("")).default(""),
   industry: z.string().max(80).default(""), logoUrl: z.string().nullable().optional(),
 });

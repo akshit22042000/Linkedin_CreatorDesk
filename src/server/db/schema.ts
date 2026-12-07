@@ -32,8 +32,36 @@ export const users = pgTable("users", {
   status: userStatus("status").notNull().default("active"),
   consentAt: ts("consent_at"),
   deletedAt: ts("deleted_at"),
+  emailVerifiedAt: ts("email_verified_at"),
+  linkedinSub: text("linkedin_sub").unique(),
+  linkedinVerifiedAt: ts("linkedin_verified_at"),
+  phone: text("phone"),
+  notifPrefs: jsonb("notif_prefs").$type<NotifPrefs>().notNull().default({}),
+  referralCode: text("referral_code").unique(),
+  referredBy: text("referred_by"),
   createdAt: created(),
 });
+
+/** Per-category channel switches. Missing = default (email on, WhatsApp off). In-app is always on. */
+export type NotifCategory = "deals" | "content" | "payments" | "karma" | "account";
+export type NotifPrefs = Partial<Record<NotifCategory, { email?: boolean; whatsapp?: boolean }>>;
+
+/** Single-use tokens for email verification and password reset (stored as sha256). */
+export const authTokens = pgTable("auth_tokens", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: text("kind").$type<"verify_email" | "reset_password">().notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  usedAt: ts("used_at"),
+  createdAt: created(),
+}, (t) => [index("auth_tokens_user_idx").on(t.userId, t.kind)]);
+
+/** Rate-limit buckets (DB-backed so it holds across instances). */
+export const rateHits = pgTable("rate_hits", {
+  id: id(),
+  key: text("key").notNull(),
+  createdAt: created(),
+}, (t) => [index("rate_hits_key_idx").on(t.key, t.createdAt)]);
 
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(), // sha256 of token

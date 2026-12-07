@@ -22,3 +22,24 @@ export function financialYear(d: Date): string {
   const start = ist.getUTCMonth() >= 3 ? y : y - 1;
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
+
+const GST_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/** Official GSTIN check digit (15th character) for the first 14 characters. */
+export function gstinCheckDigit(first14: string): string {
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const p = GST_CHARS.indexOf(first14[i]!) * (i % 2 === 0 ? 1 : 2);
+    sum += Math.floor(p / 36) + (p % 36);
+  }
+  return GST_CHARS[(36 - (sum % 36)) % 36]!;
+}
+/** Format + real state code (01–38, 97 other territory, 99 centre jurisdiction) + check digit. */
+export function isValidGstin(raw: string): boolean {
+  const g = raw.trim().toUpperCase();
+  if (!GSTIN_RE.test(g)) return false;
+  const st = Number(g.slice(0, 2));
+  if (!((st >= 1 && st <= 38) || st === 97 || st === 99)) return false;
+  return gstinCheckDigit(g.slice(0, 14)) === g[14];
+}
+/** The PAN embedded in a GSTIN (characters 3–12). */
+export const panOfGstin = (g: string) => g.trim().toUpperCase().slice(2, 12);

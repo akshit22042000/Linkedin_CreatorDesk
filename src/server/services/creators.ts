@@ -8,7 +8,7 @@ import type { Ctx } from "../auth/ctx";
 import { AuthzError, UserError, assert, canActForCreator } from "../authz";
 import { encrypt, decrypt, mask } from "@/lib/crypto";
 import { followerBand } from "@/lib/format";
-import { GSTIN_RE, IFSC_RE, PAN_RE, UPI_RE } from "@/lib/india";
+import { IFSC_RE, PAN_RE, UPI_RE, isValidGstin, panOfGstin } from "@/lib/india";
 import { uniqueSlug } from "./auth";
 import { audit } from "../audit";
 import { karmaConfig } from "../config";
@@ -61,7 +61,7 @@ export async function saveProfile(ctx: Ctx, input: z.input<typeof ProfileSchema>
 
 export const PayoutSchema = z.object({
   pan: z.string().toUpperCase().regex(PAN_RE, "PAN format: ABCDE1234F").or(z.literal("")),
-  gstin: z.string().toUpperCase().regex(GSTIN_RE, "Invalid GSTIN").or(z.literal("")),
+  gstin: z.string().trim().toUpperCase().refine(isValidGstin, "That GSTIN doesn't look right — check the state code and the last (check) digit").or(z.literal("")),
   accountName: z.string().max(100).default(""), accountNumber: z.string().regex(/^\d{6,18}$/, "Account number: 6–18 digits").or(z.literal("")),
   ifsc: z.string().toUpperCase().regex(IFSC_RE, "Invalid IFSC").or(z.literal("")), bankName: z.string().max(80).default(""),
   upi: z.string().regex(UPI_RE, "Invalid UPI id").or(z.literal("")),
@@ -74,6 +74,8 @@ export async function savePayout(ctx: Ctx, input: z.input<typeof PayoutSchema>, 
   const patch: Partial<Creator> = {};
   if (d.pan) patch.panEnc = encrypt(d.pan);
   if (d.gstin) {
+    const pan = d.pan || decrypt(c.panEnc);
+    if (pan && panOfGstin(d.gstin) !== pan.toUpperCase()) throw new UserError("Your GSTIN doesn't contain your PAN — GSTINs include the holder's PAN in characters 3–12");
     patch.gstinEnc = encrypt(d.gstin);
     patch.stateCode = d.gstin.slice(0, 2);
   }

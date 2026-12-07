@@ -31,7 +31,7 @@ export function ProfileForm({ action, creator, tax, onboarding, creatorId }: { a
           <h3>Tax & payout details <span className="muted small">(encrypted at rest, shown masked)</span></h3>
           <div className="grid-2">
             <Input label="PAN" name="pan" placeholder="ABCDE1234F" />
-            <Input label="GSTIN (optional)" name="gstin" placeholder="29ABCDE1234F1Z5" />
+            <Input label="GSTIN (optional)" name="gstin" placeholder="29ABCDE1234F1ZW" />
             <Input label="Account holder name" name="accountName" />
             <Input label="Account number" name="accountNumber" inputMode="numeric" />
             <Input label="IFSC" name="ifsc" />
