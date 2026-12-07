@@ -33,7 +33,7 @@ export default async function CreatorHome() {
   const steps = ds.filter((d) => ACT[d.deal.stage]).sort((a, b) => Number(URGENT.has(b.deal.stage)) - Number(URGENT.has(a.deal.stage))).slice(0, 5);
   const active = ds.filter((d) => !["closed", "cancelled", "rejected", "withdrawn"].includes(d.deal.stage)).length;
   const T = L.totals;
-  const openInv = L.payments.filter((x) => !["paid_marked", "confirmed"].includes(x.p.status));
+  const openInv = L.payments.filter((x) => !["marked_paid", "receipt_confirmed"].includes(x.p.status));
   const nextDue = openInv.map((x) => x.p.dueDate).filter(Boolean).sort((a, b) => a!.getTime() - b!.getTime())[0];
   const trend = hist.map((h) => h.v).filter((v): v is number => v != null);
   const trust = badge ? "verified" : trustFromDb(ins?.trustLevel);
