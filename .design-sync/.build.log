@@ -1,0 +1,25 @@
+» creatordesk-ui@0.1.0 → ./ds-bundle (window.CreatorDeskUI)
+  react@19.3.1 has no UMD — bundling via esbuild
+[DETECT] searched /Users/akshitgoel/Downloads/AI RSA/creatordesk/.design-sync/.cache (depth 4), found .storybook at [] → shape=package
+  source shape: package (from cfg.shape)
+  [DTS] parsed 18 .d.ts files from /Users/akshitgoel/Downloads/AI RSA/creatordesk/.design-sync/.cache/nm/creatordesk-ui/dist/components/ui
+  package: 25 components (16 src-matched)
+  bundle: 21 KB
+  inlined npm packages: 0
+  (decorator auto-detect skipped — no .storybook/ dir found)
+  css: nm/creatordesk-ui/styles/ui.css (17 KB, copied)
+  fonts: 7 @font-face rule(s) → fonts/
+  tokens: 1 files from creatordesk-ui@0.1.0
+  exported PascalCase symbols: 25
+  components: 25
+  (excluded 0 enum/type/context/hook exports; 25 components)
+  docs: 0/25 components matched
+  (preview override: Button)
+  (preview override: Card)
+  (preview override: StatTile)
+  previews: 0 generated → .design-sync/.cache/previews/ (3 user-owned)
+  [DTS] 20/25 components
+  [DTS] 25/25 components
+  styles.css: 3 @import(s) (incl. _ds_bundle.css — component styles ship to designs via this closure)
+  _ds_sync.json: 25 render hash(es) + source key(s) (verification anchor)
+✓ wrote ./ds-bundle: _ds_bundle.js + styles.css + 25 component previews

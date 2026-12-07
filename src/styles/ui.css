@@ -412,3 +412,4 @@ a.chip:hover { text-decoration: none; border-color: var(--color-primary); }
 @media (max-width: 900px) { .auth-split { grid-template-columns: 1fr; } .auth-story { display: none; } }
 .barchart .col.grouped { flex-direction: row; align-items: flex-end; gap: 4px; }
 .barchart .col.grouped > span { flex: 1; }
+form.row > .select { width: auto; min-width: 200px; }

@@ -1,0 +1,16 @@
+  .ds-build-meta.json: 25 components (package)
+  _ds_bundle.js: 28 KB, syntax OK
+  _ds_bundle.js header: window.CreatorDeskUI, 25 components, 0 inlined externals
+  _ds_sync.json: 25 render hash(es), anchor matches the bundle
+  _ds_sync.json render hashes match disk (25 recomputed)
+  styles.css: 3 @import(s), all resolve
+  _ds_bundle.css: 17 KB
+  tokens: 59 defined, 58 referenced
+  components/: 25 previews, 25 .prompt.md
+  all .d.ts parse cleanly
+  window.CreatorDeskUI: 26 exports (25 fn + 0 compound)
+! [RENDER_THIN] components/general/StatTile/StatTile.html: mounted text is just "StatTile" — author .design-sync/previews/StatTile.tsx — owned files win over generated ones
+  render check: 25/25 previews render cleanly (14 showing the typographic floor card — unauthored previews, not failures) (screenshots in _screenshots/)
+  contact sheets: 2 sheet(s) → _screenshots/contact-sheet-1.png … contact-sheet-2.png
+
+✓ bundle is complete (1 warning(s) — review above, non-blocking)
