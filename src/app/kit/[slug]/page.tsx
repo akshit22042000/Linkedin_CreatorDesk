@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { mediaKit } from "@/server/services/creators";
 import { taxonomy } from "@/server/services/taxonomy";
 import { getCtx } from "@/server/auth/ctx";
-import { MediaKitView } from "@/components/creator/MediaKitView";
-import { ButtonLink } from "@/components/ui";
+import { PublicMediaKit } from "@/components/creator/MediaKitView";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +17,9 @@ export default async function PublicKit({ params }: { params: Promise<{ slug: st
   if (!kit) notFound();
   const owner = !!ctx && ctx.creatorIds.includes(kit.creator.id);
   return (
-    <main className="public-wrap stack">
-      <div className="row-between"><Link href="/" className="bold">CreatorDesk</Link><div className="row"><ButtonLink href={`/kit/${slug}/pdf`} size="sm">Download PDF</ButtonLink>{owner && <ButtonLink href="/creator/profile?tab=kit" size="sm">Edit</ButtonLink>}</div></div>
-      {owner && <div className="alert">You&apos;re viewing your own kit — hidden sections are shown to you only.</div>}
-      <MediaKitView kit={kit} tax={tax} owner={owner} />
+    <main>
+      {owner && <div className="alert" style={{ borderRadius: 0, textAlign: "center" }}>You&apos;re viewing your own kit. Hidden sections are shown to you only.</div>}
+      <PublicMediaKit kit={kit} tax={tax} owner={owner} slug={slug} />
     </main>
   );
 }
