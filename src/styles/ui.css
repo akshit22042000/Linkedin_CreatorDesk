@@ -332,3 +332,6 @@ details > summary { cursor: pointer; }
 @media (max-width: 1024px) { .grid-hero, .grid-insights { grid-template-columns: 1fr; } }
 @media (min-width: 769px) { .shell { background: linear-gradient(to right, var(--color-surface) var(--layout-sidebar), var(--color-bg) 0); } }
 @media (max-width: 768px) { .stat-chart { grid-template-columns: 1fr; gap: var(--space-3); } }
+a.chip:hover { text-decoration: none; border-color: var(--color-primary); }
+.hero-ink .ring > .inner { background: var(--color-ink-raised); color: var(--color-text-inverse); }
+@media (max-width: 1024px) { .hero-ink[style*="grid-template-columns"] { grid-template-columns: 1fr !important; gap: var(--space-6) !important; } }
