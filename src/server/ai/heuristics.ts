@@ -135,13 +135,13 @@ export function priceHeuristic(p: PriceInput) {
   return { suggested, low: Math.round(lowT * (1 - disc / 100)), high: Math.round(highT), rationale: `Based on the rate card (${parts.join(", ")})${disc ? ` with a ${disc}% retainer discount` : ""}. Range reflects the niche benchmark where available.` };
 }
 
-export function invoiceHeuristic(p: InvoiceAutofillInput, tdsCodes: string[]) {
+export function invoiceHeuristic(p: InvoiceAutofillInput, _tdsCodes: string[]) {
   const pos = /^\d{2}/.test(p.brandGstin) ? p.brandGstin.slice(0, 2) : p.brandState ?? p.creatorState ?? "29";
   const net = p.paymentTerms.match(/net\s*(\d+)/i);
   return {
     placeOfSupply: pos,
     dueInDays: net ? parseInt(net[1]!, 10) : 30,
-    tdsSection: tdsCodes.find((c) => c.startsWith("194J")) ?? tdsCodes[0]!,
+    tdsSection: "", // TDS is opt-in: never deducted unless the creator picks a section
     lineItems: p.deliverables.map((d) => ({ description: `${p.campaignTitle} — ${d.postType.replace(/-/g, " ")}`, qty: d.qty, rate: d.price })),
     notes: "",
   };

@@ -178,10 +178,10 @@ export type InvoiceAutofillInput = { brandLegalName: string; brandAddress: strin
 const InvoiceSchema = z.object({ placeOfSupply: z.string(), dueInDays: z.number(), tdsSection: z.string(), lineItems: z.array(z.object({ description: z.string(), qty: z.number(), rateRupees: z.number() })), notes: z.string() });
 export async function invoiceAutofill(p: InvoiceAutofillInput, tdsCodes: string[], userId: string | null) {
   return run("invoice_autofill", userId, {
-    system: `You prepare GST invoice fields for an Indian creator billing a brand for LinkedIn content. placeOfSupply is the 2-digit GST state code of the recipient (brand), derived from the brand GSTIN's first two digits or address. tdsSection must be one of: ${tdsCodes.join(", ")} (194J is typical for professional/creative services; 194C for advertising contracts). dueInDays from payment terms (default 30). Keep line items faithful to the deliverables.`,
+    system: `You prepare GST invoice fields for an Indian creator billing a brand for LinkedIn content. placeOfSupply is the 2-digit GST state code of the recipient (brand), derived from the brand GSTIN's first two digits or address. tdsSection defaults to an empty string (no TDS deducted). Only set it to one of ${tdsCodes.join(", ")} if the input explicitly says the brand will deduct TDS. dueInDays from payment terms (default 30). Keep line items faithful to the deliverables.`,
     content: `<document>\n${JSON.stringify(p)}\n</document>`,
     schema: InvoiceSchema,
-    map: (d) => ({ placeOfSupply: d.placeOfSupply, dueInDays: d.dueInDays, tdsSection: tdsCodes.includes(d.tdsSection) ? d.tdsSection : tdsCodes[0]!, lineItems: d.lineItems.map((l) => ({ description: l.description, qty: l.qty, rate: Math.round(l.rateRupees * 100) })), notes: d.notes }),
+    map: (d) => ({ placeOfSupply: d.placeOfSupply, dueInDays: d.dueInDays, tdsSection: tdsCodes.includes(d.tdsSection) && d.tdsSection !== "NONE" ? d.tdsSection : "", lineItems: d.lineItems.map((l) => ({ description: l.description, qty: l.qty, rate: Math.round(l.rateRupees * 100) })), notes: d.notes }),
   }, () => H.invoiceHeuristic(p, tdsCodes));
 }
 

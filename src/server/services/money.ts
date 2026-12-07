@@ -54,8 +54,9 @@ export async function createInvoice(ctx: Ctx, dealId: string, input: InvoiceInpu
   if (!items.length) throw new UserError("Add at least one line item");
   if (!STATES[input.placeOfSupply]) throw new UserError("Choose a valid place of supply");
   if (input.dueInDays < 0 || input.dueInDays > 180) throw new UserError("Due in 0–180 days");
-  const [gst, tdsRow] = await Promise.all([getConfig("gst"), input.tdsSection ? db.query.tdsSections.findFirst({ where: eq(tdsSections.code, input.tdsSection) }) : null]);
-  if (input.tdsSection && !tdsRow) throw new UserError("Unknown TDS section");
+  const tdsCode = input.tdsSection && input.tdsSection !== "NONE" ? input.tdsSection : null;
+  const [gst, tdsRow] = await Promise.all([getConfig("gst"), tdsCode ? db.query.tdsSections.findFirst({ where: eq(tdsSections.code, tdsCode) }) : null]);
+  if (tdsCode && !tdsRow) throw new UserError("Unknown TDS section");
   const payout = payoutForInvoice(l.creator);
   const gstRegistered = !!payout.gstin;
   const creatorState = l.creator.stateCode ?? "29";

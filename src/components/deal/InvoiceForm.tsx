@@ -34,7 +34,7 @@ export function InvoiceForm({ dealId, action, prefill, states, tds, gstRegistere
       <div className="grid-3">
         <Select label="Place of supply (brand's state)" name="placeOfSupply" value={pos} onChange={(e) => setPos(e.target.value)} options={states} />
         <Input label="Due in (days)" name="dueInDays" type="number" min={0} max={180} defaultValue={prefill.dueInDays} />
-        <Select label="TDS section (deducted by brand)" name="tdsSection" value={tdsCode} onChange={(e) => setTds(e.target.value)} placeholder="No TDS" options={tds.map((t) => ({ value: t.code, label: `${t.code} · ${t.label} (${t.rateBps / 100}%)` }))} />
+        <Select label="TDS deduction (optional)" hint="Leave as No TDS unless the brand has told you it will deduct TDS." name="tdsSection" value={tdsCode} onChange={(e) => setTds(e.target.value)} placeholder="No TDS (default)" options={tds.filter((t) => t.code !== "NONE" && t.rateBps > 0).map((t) => ({ value: t.code, label: `${t.code} · ${t.label} (${t.rateBps / 100}%)` }))} />
       </div>
       <div className="card card-flat small">
         <div className="row-between"><span>Taxable value</span><strong>{formatINR(tax.subtotal)}</strong></div>

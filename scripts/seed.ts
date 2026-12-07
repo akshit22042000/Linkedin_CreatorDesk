@@ -236,14 +236,14 @@ async function main() {
       const invDate = ago(Math.max(1, t0 - 13));
       const pos = brand.stateCode ?? "29";
       const lineItems = delivs.map((x) => ({ description: `${k.title} — ${x.postType.replace(/-/g, " ")}`, qty: x.qty, rate: x.price, amount: x.qty * x.price }));
-      const tax = computeInvoiceTax({ lineItems, gstRegistered: gstReg, gstRateBps: 1800, creatorState: c.stateCode ?? "29", placeOfSupply: pos, tdsRateBps: 1000 });
+      const tax = computeInvoiceTax({ lineItems, gstRegistered: gstReg, gstRateBps: 1800, creatorState: c.stateCode ?? "29", placeOfSupply: pos, tdsRateBps: 0 });
       const fy = financialYear(invDate);
       const prefix = c.name.split(" ").map((p) => p[0]).join("").toUpperCase();
       const cnt = await db.query.invoiceCounters.findFirst({ where: sql`${s.invoiceCounters.creatorId} = ${c.id} and ${s.invoiceCounters.fy} = ${fy}` });
       const seq = cnt?.next ?? 1;
       await db.insert(s.invoiceCounters).values({ creatorId: c.id, fy, next: seq + 1 }).onConflictDoUpdate({ target: [s.invoiceCounters.creatorId, s.invoiceCounters.fy], set: { next: seq + 1 } });
       const dueDate = stage === "payment_due" ? ago(9) : ahead(15);
-      const [inv] = await db.insert(s.invoices).values({ dealId: deal.id, creatorId: c.id, brandId: brand.id, number: invoiceNumber(prefix, fy, seq), invoiceDate: invDate, dueDate, placeOfSupply: pos, creatorState: c.stateCode ?? "29", gstRegistered: gstReg, gstRateBps: gstReg ? 1800 : 0, subtotal: tax.subtotal, cgst: tax.cgst, sgst: tax.sgst, igst: tax.igst, total: tax.total, tdsSection: "194J-PROF", tdsRateBps: 1000, tdsAmount: tax.tdsAmount, netReceivable: tax.netReceivable, lineItems, billTo: { legalName: brand.legalName, address: brand.billingAddress ?? "", gstin: "on file", stateCode: pos }, sentAt: invDate, notes: gstReg ? "" : "Supplier not registered under GST." }).returning();
+      const [inv] = await db.insert(s.invoices).values({ dealId: deal.id, creatorId: c.id, brandId: brand.id, number: invoiceNumber(prefix, fy, seq), invoiceDate: invDate, dueDate, placeOfSupply: pos, creatorState: c.stateCode ?? "29", gstRegistered: gstReg, gstRateBps: gstReg ? 1800 : 0, subtotal: tax.subtotal, cgst: tax.cgst, sgst: tax.sgst, igst: tax.igst, total: tax.total, tdsSection: null, tdsRateBps: 0, tdsAmount: tax.tdsAmount, netReceivable: tax.netReceivable, lineItems, billTo: { legalName: brand.legalName, address: brand.billingAddress ?? "", gstin: "on file", stateCode: pos }, sentAt: invDate, notes: gstReg ? "" : "Supplier not registered under GST." }).returning();
       await db.insert(s.auditLog).values({ actorUserId: c.userId, action: "invoice.create", entity: "invoice", entityId: inv!.id, data: { number: inv!.number, total: tax.total } });
       const remaining = tax.netReceivable - Math.round(total / 2);
       const st = stage === "payment_due" ? "overdue" : stage === "invoice_raised" ? "not_due" : reached("receipt_confirmed") ? "receipt_confirmed" : "marked_paid";
@@ -292,8 +292,8 @@ async function main() {
 
   // Off-platform deals for creator@demo
   await db.insert(s.offplatformDeals).values([
-    { creatorId: C[0]!.id, brandName: "Brewbay Coffee (via DM)", description: "1 single-image post", amount: R(12000), tdsAmount: R(1200), goLiveAt: ago(40), dueDate: ago(25), paidAt: ago(20) },
-    { creatorId: C[0]!.id, brandName: "NoteNest app (via email)", description: "Carousel + comment", amount: R(18000), tdsAmount: R(1800), goLiveAt: ago(10), dueDate: ahead(5) },
+    { creatorId: C[0]!.id, brandName: "Brewbay Coffee (via DM)", description: "1 single-image post", amount: R(12000), tdsAmount: 0, goLiveAt: ago(40), dueDate: ago(25), paidAt: ago(20) },
+    { creatorId: C[0]!.id, brandName: "NoteNest app (via email)", description: "Carousel + comment", amount: R(18000), tdsAmount: 0, goLiveAt: ago(10), dueDate: ahead(5) },
   ]);
 
   // Ratings → brand pays-on-time + creator averages
