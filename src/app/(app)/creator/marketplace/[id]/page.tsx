@@ -6,7 +6,7 @@ import { taxonomy, labelOf, OBJECTIVES } from "@/server/services/taxonomy";
 import { db } from "@/server/db/client";
 import { portfolioPosts } from "@/server/db/schema";
 import { eq } from "drizzle-orm";
-import { ActionForm, Badge, ButtonLink, Card, Input, Submit, Checkbox } from "@/components/ui";
+import { ActionForm, Avatar, ButtonLink, Card, HeroMoneyCard, Input, Meter, ProgressRing, Submit, Checkbox } from "@/components/ui";
 import { MatchExplain, PitchField } from "@/components/creator/ApplyHelpers";
 import { aiMatchAction, aiPitchAction, applyAction } from "../actions";
 import { formatDate, formatINR } from "@/lib/format";
@@ -27,24 +27,42 @@ export default async function CampaignView({ params, searchParams }: { params: P
   return (
     <div className="stack">
       <div className="page-head">
-        <div><h1>{k.title}</h1><p>{i.brand.displayName} · {labelOf(OBJECTIVES, k.objective)} · {i.brand.paysOnTimeScore != null ? `Pays on time ★ ${i.brand.paysOnTimeScore.toFixed(1)}` : "No payment history yet"}</p></div>
-        <div className="row"><Badge tone="info">{i.match.score}% match</Badge><MatchExplain explain={aiMatchAction} creatorId={forId} campaignId={k.id} /></div>
+        <div className="row" style={{ alignItems: "center", flexWrap: "nowrap" }}>
+          <Avatar name={i.brand.displayName} src={i.brand.logoUrl} size={56} shape="rounded" />
+          <div><div className="eyebrow"><Link href="/creator/marketplace">Marketplace</Link> / {i.brand.displayName}</div><h1>{k.title}</h1><p>{labelOf(OBJECTIVES, k.objective)} · Apply by {formatDate(k.applicationClose)}</p></div>
+        </div>
+        <MatchExplain explain={aiMatchAction} creatorId={forId} campaignId={k.id} />
       </div>
       {i.myStage && <div className="alert">Your status: <strong>{STAGE_LABEL[i.myStage]}</strong>{i.dealId && <> · <Link href={`/deals/${i.dealId}`}>Open deal</Link></>}</div>}
-      <div className="grid-2">
-        <Card title="About the campaign">
-          <p className="pre">{k.description}</p>
-          <dl className="kv">
-            <dt>Deliverables</dt><dd>{k.deliverables.map((d) => `${d.qty}× ${labelOf(tax.postTypes, d.postType)}`).join(", ")}</dd>
-            <dt>Budget / creator</dt><dd>{k.budgetMax ? `${formatINR(k.budgetMin)}–${formatINR(k.budgetMax)}` : "—"}</dd>
-            <dt>Apply by</dt><dd>{formatDate(k.applicationClose)}</dd><dt>Draft due</dt><dd>{formatDate(k.draftDue)}</dd>
-            <dt>Go-live</dt><dd>{formatDate(k.liveStart)} – {formatDate(k.liveEnd)}</dd>
-            <dt>Payment terms</dt><dd>{k.paymentTerms}</dd><dt>Usage rights</dt><dd>{k.usageRights || "—"}</dd><dt>Exclusivity</dt><dd>{k.exclusivity || "—"}</dd>
-            <dt>Key messages</dt><dd>{k.brief.keyMessages.join(" · ") || "—"}</dd>
-            <dt>Must include</dt><dd>{[...k.brief.hashtags, ...k.brief.mentions, k.brief.disclosure].join(" ")}</dd>
-          </dl>
-          {k.briefFileUrl && <ButtonLink href={k.briefFileUrl} size="sm">Download brief</ButtonLink>}
-        </Card>
+      <div className="grid-hero">
+        <div className="stack">
+          <HeroMoneyCard
+            label="Budget per creator"
+            amount={k.budgetMax ? `${formatINR(k.budgetMin)}–${formatINR(k.budgetMax)}` : "Open to offers"}
+            caption={suggested ? <>Your rate card for these deliverables: <strong style={{ color: "var(--color-text-inverse)" }}>{formatINR(suggested)}</strong></> : undefined}
+            tiles={[
+              { label: "Deliverables", value: k.deliverables.reduce((n, d) => n + d.qty, 0), caption: k.deliverables.map((d) => `${d.qty}× ${labelOf(tax.postTypes, d.postType)}`).join(", ") },
+              { label: "Draft due", value: formatDate(k.draftDue), caption: `Live ${formatDate(k.liveStart)} – ${formatDate(k.liveEnd)}` },
+              { label: "Pays on time", value: i.brand.paysOnTimeScore != null ? `${Math.round(i.brand.paysOnTimeScore * 20)}/100` : "New", caption: k.paymentTerms },
+            ]}
+          />
+          <Card title="Why you match" subtitle="Based on your niches, audience and rates. Karma is not part of this score.">
+            <div className="row" style={{ alignItems: "center", flexWrap: "nowrap", gap: "var(--space-5)" }}>
+              <ProgressRing value={i.match.score} size={72} tone={i.match.score >= 75 ? "success" : i.match.score >= 50 ? "info" : "muted"} />
+              <div className="stack-sm" style={{ flex: 1 }}><strong>{i.match.score >= 75 ? "Strong fit" : i.match.score >= 50 ? "Good fit" : "Partial fit"}</strong><span className="small muted">{i.match.reason}</span></div>
+            </div>
+          </Card>
+          <Card title="The brief">
+            <p className="pre" style={{ marginTop: 0 }}>{k.description}</p>
+            <dl className="kv">
+              <dt>Key messages</dt><dd>{k.brief.keyMessages.join(" · ") || "—"}</dd>
+              <dt>Must include</dt><dd>{[...k.brief.hashtags, ...k.brief.mentions, k.brief.disclosure].join(" ")}</dd>
+              <dt>Usage rights</dt><dd>{k.usageRights || "—"}</dd><dt>Exclusivity</dt><dd>{k.exclusivity || "—"}</dd>
+            </dl>
+            {k.briefFileUrl && <ButtonLink href={k.briefFileUrl} size="sm">Download brief</ButtonLink>}
+          </Card>
+        </div>
+        <div id="apply" style={{ position: "sticky", top: 16, alignSelf: "start" }}>
         <Card title={i.myStage === "invited" ? "Accept invite & pitch" : "Apply"}>
           {canApply ? (
             <ActionForm action={applyAction}>
@@ -53,11 +71,12 @@ export default async function CampaignView({ params, searchParams }: { params: P
               <PitchField gen={aiPitchAction} creatorId={forId} campaignId={k.id} />
               <Input label="Proposed price (₹)" name="price" type="number" min={1} required defaultValue={suggested ? suggested / 100 : undefined} hint="Pre-filled from your rate card" />
               {posts.length > 0 && <div className="stack-sm"><span className="label">Relevant past posts</span>{posts.map((p) => <Checkbox key={p.id} name="pastPostIds" value={p.id} label={p.title} />)}</div>}
-              <p className="xs muted">{quota.limit == null ? "Unlimited applications (Platinum)." : `${quota.limit - quota.used} application(s) left this week.`}</p>
-              <Submit>{i.myStage === "invited" ? "Accept & send pitch" : "Send application"}</Submit>
+              {quota.limit == null ? <p className="xs muted">Unlimited applications (Platinum).</p> : <div className="stack-sm"><Meter value={(quota.used / quota.limit) * 100} /><span className="xs muted">{quota.limit - quota.used} of {quota.limit} applications left this week</span></div>}
+              <Submit size="lg">{i.myStage === "invited" ? "Accept & send pitch" : "Send application"}</Submit>
             </ActionForm>
           ) : i.myStage ? <p className="muted">You&apos;re already part of this campaign.</p> : <p className="warning-text">Weekly application limit reached for your tier. Earn Karma in the community feed to apply more.</p>}
         </Card>
+        </div>
       </div>
     </div>
   );
