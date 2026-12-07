@@ -394,3 +394,19 @@ a.chip:hover { text-decoration: none; border-color: var(--color-primary); }
   .landing-section { padding: 48px 20px; }
   .landing-cta { margin: 0 20px 40px; padding: 32px 24px; flex-direction: column; align-items: flex-start; }
 }
+/* Auth */
+.auth-split { display: grid; grid-template-columns: minmax(0, 520px) 1fr; min-height: 100vh; }
+.auth-story { background: var(--color-ink); color: var(--color-text-inverse); padding: 40px 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
+.auth-story .muted { color: var(--color-text-inverse-muted); }
+.auth-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; font-size: var(--font-size-sm); color: var(--color-text-inverse-muted); line-height: 1.55; }
+.auth-points b { color: var(--color-text-inverse); }
+.auth-form { display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+.role-picker { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.role-picker legend { margin-bottom: 6px; padding: 0; }
+.role-picker input { position: absolute; opacity: 0; pointer-events: none; }
+.role-card { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); cursor: pointer; height: 100%; }
+.role-picker input:checked + .role-card { border-color: var(--color-primary); background: var(--color-primary-soft); box-shadow: 0 0 0 1px var(--color-primary); }
+.role-picker input:focus-visible + .role-card { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.demo-btn { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); }
+.demo-btn:hover { text-decoration: none; border-color: var(--color-primary); }
+@media (max-width: 900px) { .auth-split { grid-template-columns: 1fr; } .auth-story { display: none; } }

@@ -35,7 +35,7 @@ export function ActionForm({ action, children, reset, className, onDone, confirm
   );
 }
 
-export function Submit({ children, variant = "primary", size, block, name, value }: { children: ReactNode; variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "md"; block?: boolean; name?: string; value?: string }) {
+export function Submit({ children, variant = "primary", size, block, name, value }: { children: ReactNode; variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "md" | "lg"; block?: boolean; name?: string; value?: string }) {
   const { pending } = useFormStatus();
   return <Button type="submit" variant={variant} size={size} block={block} disabled={pending} name={name} value={value}>{pending ? "Working…" : children}</Button>;
 }
