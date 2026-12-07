@@ -132,16 +132,18 @@ All calls go through one module: Anthropic SDK, model from `AI_MODEL`, structure
 |---|---|
 | Payments / escrow | Track-only by design. `payments.payment_provider = 'manual'`; the `escrow_state` column exists but nothing uses it. |
 | Monetisation | `plans`, `subscriptions`, `boosts` and `feature_flags` tables exist but are switched off. There is no billing UI. |
-| Email | `ConsoleEmail` logs emails to the server console. Plug an SMTP or API provider into `src/server/notify.ts`. |
-| WhatsApp | `WhatsAppStub` channel interface only (no BSP integration). |
-| File storage | Local disk (`.data/uploads`) behind a `Storage` interface; no S3 adapter yet. `/api/files/[id]` lets any signed-in user fetch a non-public file if they have its unguessable ID. Per-file access control is a TODO. Invoice PDFs have their own access-checked route. |
+| Email | Sent through Resend when `RESEND_API_KEY` is set (`src/server/email.ts`); otherwise printed to the server console. Each user chooses which categories reach their inbox. |
+| WhatsApp | Meta WhatsApp Cloud API channel, enabled by `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`. Needs a Meta-approved template (`creatordesk_update`, params: title, link). Opt-in per user and category. Not exercised against a live Meta account. |
+| File storage | Local disk (`.data/uploads`) by default; S3-compatible bucket (AWS S3, Cloudflare R2, MinIO) when `S3_BUCKET` is set. Private files are checked per request (`src/server/file-access.ts`): owner, teammates, the creator's manager, deal counterparties, campaign-brief visibility, Karma post owners, admins. The S3 path is not exercised against a live bucket. |
 | Realtime | In-process EventEmitter + SSE, so it works on a single instance only. Swap in Redis pub/sub to scale out. |
 | Jobs | Idempotent sweeps on a ticker or `/api/cron`. The `jobs` table exists for queued work but is unused. |
 | LinkedIn | No API integration by design. Live verification is the brand's manual click, performance numbers are creator-reported (screenshot or export), and Karma proofs are permalinks or screenshots checked by people. |
 | AI | Built and type-checked against the Anthropic SDK, but no live key was available during development. The real-model path is untested; every heuristic fallback is tested. Screenshot reading needs AI, otherwise numbers are typed in. |
-| Google sign-in | OAuth code flow implemented; not exercised against real Google credentials. |
-| Invoice PDF | Uses standard PDF fonts, so amounts print as "Rs." (no ₹ glyph). No GST e-invoicing (IRN/QR). Tax rates are config defaults; verify with a CA. |
-| Auth hardening | No login or signup rate limiting, email verification or password reset yet. |
-| DPDP | Data export (payout identifiers masked) and erasure by anonymisation. There is no scheduled hard-purge job, and invoices are retained for tax law. Notification preferences UI is not built. |
+| Google / LinkedIn sign-in | Google OAuth and LinkedIn's official "Sign In with LinkedIn using OpenID Connect" (sign-in, sign-up, and connecting LinkedIn to an existing account). Neither has been exercised against real credentials. LinkedIn OIDC proves account ownership; it does not expose the profile URL, so the URL itself stays self-declared. |
+| Invoice PDF | Embeds Noto Sans (`assets/fonts`, OFL) so ₹ prints. GST e-invoicing is manual: the creator registers the invoice on the IRP and pastes IRN, ack no. and signed QR, which print on the PDF with a QR code. No direct IRP/GSP API integration. TDS is never applied unless the creator picks a section. Tax rates are config defaults; verify with a CA. |
+| Auth hardening | Login limited to 5 failures per email and 30 attempts per IP per 15 min; sign-up 10 per IP per hour (DB-backed). Password reset (1-hour single-use links, signs out all sessions) and email verification (3-day links). No 2FA yet. |
+| DPDP | Data export (payout identifiers masked) and erasure by anonymisation. There is no scheduled hard-purge job, and invoices are retained for tax law. Notification preferences are in Settings. |
+| Agreement e-sign | Both sides click "I agree" (timestamp + IP logged). Either side can also attach a copy signed in any e-sign service (e.g. Aadhaar eSign); there is no direct e-sign provider API integration. |
+| Referrals | Personal invite links with a list of who joined. No rewards by design. |
 | Manager commission | Calculated and shown; settlement is off-platform. |
-| Brand verification | Admin toggle; no automated GSTIN lookup. |
+| Brand verification | Admin toggle. GSTINs are validated offline (format, state code, official check digit, and for creators the embedded PAN); there is no live GST-portal lookup. |
