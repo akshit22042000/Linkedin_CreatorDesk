@@ -3,7 +3,7 @@ import { requireCtx } from "@/server/auth/ctx";
 import { aiSearch, discover, myLists, type DiscoverQuery } from "@/server/services/discovery";
 import { brandCampaigns } from "@/server/services/campaigns";
 import { taxonomy, LANGUAGES } from "@/server/services/taxonomy";
-import { ActionForm, Badge, Card, EmptyState, Input, Select, Submit } from "@/components/ui";
+import { ActionForm, Badge, EmptyState, Input, Select, Submit } from "@/components/ui";
 import { CreatorCard } from "@/components/brand/CreatorRow";
 import { discoverBulkAction } from "./actions";
 
@@ -29,16 +29,17 @@ export default async function Discover({ searchParams }: { searchParams: Promise
   const v = (k: string) => one(sp[k]) ?? "";
   return (
     <div className="stack">
-      <div className="page-head"><div><h1>Discover creators</h1><p>Engagement numbers come from creators&apos; insights with a trust label. Karma tier is shown separately and only nudges ranking.</p></div></div>
-      <Card flat>
-        <form className="row">
-          <input className="input grow" name="ai" defaultValue={one(sp.ai)} placeholder='Try: "fintech creators in Bangalore under ₹25k per carousel with CXO audience"' aria-label="AI search" />
-          <button className="btn btn-primary">✨ AI search</button>
+      <div className="page-head"><div><div className="eyebrow">Creators</div><h1>Discover creators</h1><p>Engagement numbers come from creators&apos; insights with a trust label. Karma tier is shown separately and only nudges ranking.</p></div></div>
+      <section className="hero-ink" style={{ gap: "var(--space-4)" }}>
+        <div><div className="small muted" style={{ marginBottom: 6 }}>Describe who you need</div><div style={{ fontSize: "var(--font-size-xl)", fontWeight: 700, letterSpacing: "-.01em" }}>Find creators in plain English</div></div>
+        <form className="row" style={{ flexWrap: "nowrap" }}>
+          <input className="input input-on-ink grow" name="ai" defaultValue={one(sp.ai)} placeholder='e.g. "fintech creators in Bangalore under ₹25k per carousel with CXO audience"' aria-label="AI search" />
+          <button className="btn btn-inverse btn-lg">✨ Search</button>
         </form>
-        {ai && <div className="alert" style={{ marginTop: "var(--space-3)" }}>Interpreted as: {[q.niche?.join("/"), q.city, q.postType, q.maxPrice && `≤ ₹${q.maxPrice / 100}`, q.seniority && `${q.seniority} audience`, q.audience?.join("/"), q.verifiedOnly && "verified only"].filter(Boolean).join(" · ") || "no specific filters"} <Badge>{ai.source}</Badge>{ai.note && <span className="xs"> — {ai.note}</span>}</div>}
-      </Card>
-      <details className="card card-flat" open={!ai}>
-        <summary className="bold">Filters</summary>
+        {ai && <div className="small" style={{ color: "var(--color-text-inverse)" }}>Interpreted as: <strong>{[q.niche?.join("/"), q.city, q.postType, q.maxPrice && `≤ ₹${q.maxPrice / 100}`, q.seniority && `${q.seniority} audience`, q.audience?.join("/"), q.verifiedOnly && "verified only"].filter(Boolean).join(" · ") || "no specific filters"}</strong> <Badge>{ai.source}</Badge>{ai.note && <span className="xs muted"> — {ai.note}</span>}</div>}
+      </section>
+      <details className="card" open={!ai && Object.keys(sp).some((k) => !["campaign", "sort"].includes(k) && one(sp[k]))}>
+        <summary className="bold">Filters <span className="xs muted" style={{ fontWeight: 400 }}>· audience, price, trust and availability</span></summary>
         <form className="stack" style={{ marginTop: "var(--space-3)" }}>
           <input type="hidden" name="campaign" value={v("campaign")} />
           <div className="grid-4">
@@ -68,7 +69,7 @@ export default async function Discover({ searchParams }: { searchParams: Promise
         </form>
       </details>
       <ActionForm action={discoverBulkAction}>
-        <div className="card card-flat row">
+        <div className="card card-elevated row sticky-bar" style={{ top: 16, bottom: "auto", marginTop: 0 }}>
           <strong className="small">{rows.length} creators</strong>
           <Submit variant="secondary" size="sm" name="op" value="compare">Compare (≤4)</Submit>
           {open.length > 0 && ctx.seatRole !== "viewer" && <>
@@ -79,7 +80,7 @@ export default async function Discover({ searchParams }: { searchParams: Promise
           {lists.length > 0 && <><select className="select" name="listId" aria-label="List" style={{ width: "auto" }}><option value="">Save to list…</option>{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select><Submit variant="secondary" size="sm" name="op" value="list">Save</Submit></>}
           <Link href="/brand/lists" className="small">Manage lists</Link>
         </div>
-        {rows.length === 0 ? <EmptyState title="No creators match" body="Loosen a filter or try AI search." /> : <div className="grid-auto">{rows.map((r) => <CreatorCard key={r.creator.id} r={r} tax={tax} selectable />)}</div>}
+        {rows.length === 0 ? <EmptyState title="No creators match" body="Loosen a filter or try AI search." /> : <div className="app-cards" style={{ marginTop: "var(--space-4)" }}>{rows.map((r) => <CreatorCard key={r.creator.id} r={r} tax={tax} selectable />)}</div>}
       </ActionForm>
     </div>
   );

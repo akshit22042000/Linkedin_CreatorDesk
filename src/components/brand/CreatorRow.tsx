@@ -10,24 +10,24 @@ export function CreatorCard({ r, tax, selectable }: { r: DiscoverRow; tax: Taxon
   const c = r.creator;
   const trust = r.verifiedBadge ? "verified" : r.insight?.trustLevel;
   return (
-    <div className="card card-flat stack-sm">
-      <div className="row" style={{ alignItems: "flex-start" }}>
-        {selectable && <input type="checkbox" name="ids" value={c.id} aria-label={`Select ${c.name}`} style={{ marginTop: 10 }} />}
-        <Avatar name={c.name} src={c.photoUrl} size={44} />
-        <div className="grow">
-          <Link href={`/brand/creators/${c.slug}`} className="bold">{c.name}</Link> {c.verified && <Badge tone="success">✓</Badge>} {c.featured && <Badge tone="accent">Featured</Badge>}
-          <div className="xs muted">{c.headline}</div>
-          <div className="xs">{c.city} · {c.languages.join(", ")}</div>
+    <div className="app-card">
+      {selectable && <input className="pick" type="checkbox" name="ids" value={c.id} aria-label={`Select ${c.name}`} />}
+      <div className="row" style={{ alignItems: "center", paddingRight: 28, flexWrap: "nowrap" }}>
+        <Avatar name={c.name} src={c.photoUrl} size={48} />
+        <div style={{ minWidth: 0 }}>
+          <div className="row" style={{ gap: 6 }}><Link href={`/brand/creators/${c.slug}`} style={{ fontWeight: 600, color: "var(--color-text)" }}>{c.name}</Link>{c.verified && <Badge tone="accent">✓</Badge>}{c.featured && <Badge tone="warning">Featured</Badge>}</div>
+          <div className="xs muted" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.headline}</div>
+          <div className="xs muted">{c.city} · {c.languages.join(", ")}</div>
         </div>
       </div>
       <div className="chips">{c.niches.map((n) => <Badge key={n} tone="primary">{labelOf(tax.niches, n)}</Badge>)}</div>
-      <div className="grid-3 small">
-        <div><div className="xs muted">Followers</div>{compact(r.insight?.followers ?? c.followers)}</div>
-        <div><div className="xs muted">Avg impr.</div>{compact(r.insight?.avgImpressions)}</div>
-        <div><div className="xs muted">Eng. rate</div>{pct(r.insight?.engagementRate)}</div>
+      <div className="facts">
+        <div><span className="k">Followers</span><strong>{compact(r.insight?.followers ?? c.followers)}</strong></div>
+        <div><span className="k">Avg reach</span><strong>{compact(r.insight?.avgImpressions)}</strong></div>
+        <div><span className="k">Engagement</span><strong>{pct(r.insight?.engagementRate)}</strong></div>
       </div>
-      <div className="row-between"><TrustBadge level={trust} /><span className="small">{r.price != null ? <>from <strong>{formatINR(r.price)}</strong></> : "No rates"}</span></div>
-      <div className="row-between xs muted"><span>Community: <TierBadge tier={c.karmaTier} /></span><span>{c.ratingAvg ? `★ ${c.ratingAvg.toFixed(1)} (${c.ratingCount})` : "No ratings"}</span></div>
+      <div className="row-between"><TrustBadge level={trust} /><span className="small">{r.price != null ? <>from <strong>{formatINR(r.price)}</strong></> : <span className="muted">No rates</span>}</span></div>
+      <div className="row-between xs muted"><span className="row" style={{ gap: 6 }}>Karma <TierBadge tier={c.karmaTier} /></span><span>{c.ratingAvg ? `★ ${c.ratingAvg.toFixed(1)} (${c.ratingCount})` : "No ratings yet"}</span></div>
     </div>
   );
 }
