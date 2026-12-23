@@ -2,9 +2,9 @@
 
 ## Stack choice
 
-**Next.js 16 (App Router, React 19, Server Components + Server Actions) · TypeScript strict · Drizzle ORM on Postgres · PGlite for zero-setup local dev/tests · custom session auth (email+password, Google OAuth) · SSE for realtime · DB-backed job queue · pdf-lib for PDFs · exceljs/papaparse for analytics exports · Anthropic SDK behind `src/server/ai` · Vitest + ESLint.**
+**Next.js 16 (App Router, React 19, Server Components + Server Actions) · TypeScript strict · Drizzle ORM on Postgres · PGlite for zero-setup local dev/tests · custom session auth (email+password, Google OAuth) · SSE for realtime · DB-backed job queue · pdf-lib for PDFs · exceljs/papaparse for analytics exports · Anthropic SDK behind `backend/src/server/ai` · Vitest + ESLint.**
 
-Justification: Next.js gives server rendering, colocated server mutations (Server Actions) and API routes in one TypeScript codebase, so pages can stay thin while all logic lives in `src/server/services`. Drizzle is a typed, SQL-first ORM with generated SQL migrations and runs unchanged on node-postgres-compatible drivers *and* on PGlite (real Postgres compiled to WASM). That last point matters: this machine has no Postgres/Docker, and PGlite lets `npm run dev` / `npm test` work with zero infrastructure while production simply sets `DATABASE_URL`. Auth is hand-rolled (scrypt + DB sessions + a plain OAuth2 code flow for Google) because the role/org model is custom and the surface is small; it avoids adapter mismatch with a bespoke schema. SSE + an in-process event bus gives near-realtime threads/notifications without another service (swap for Redis pub/sub when horizontally scaled). Jobs are idempotent sweeps (payments, karma, insights) run by an in-process ticker (`instrumentation.ts`), `POST /api/cron`, or `npm run jobs`, so reminders/audits work identically in dev and prod (a `jobs` table exists for future queued work). pdf-lib is pure JS (no headless Chrome) for invoice/media-kit/agreement PDFs.
+Justification: Next.js gives server rendering, colocated server mutations (Server Actions) and API routes in one TypeScript codebase, so pages can stay thin while all logic lives in `backend/src/server/services`. Drizzle is a typed, SQL-first ORM with generated SQL migrations and runs unchanged on node-postgres-compatible drivers *and* on PGlite (real Postgres compiled to WASM). That last point matters: this machine has no Postgres/Docker, and PGlite lets `npm run dev` / `npm test` work with zero infrastructure while production simply sets `DATABASE_URL`. Auth is hand-rolled (scrypt + DB sessions + a plain OAuth2 code flow for Google) because the role/org model is custom and the surface is small; it avoids adapter mismatch with a bespoke schema. SSE + an in-process event bus gives near-realtime threads/notifications without another service (swap for Redis pub/sub when horizontally scaled). Jobs are idempotent sweeps (payments, karma, insights) run by an in-process ticker (`backend/src/index.ts`), `POST /api/cron`, or `npm run jobs`, so reminders/audits work identically in dev and prod (a `jobs` table exists for future queued work). pdf-lib is pure JS (no headless Chrome) for invoice/media-kit/agreement PDFs.
 
 ## Architecture
 
@@ -22,34 +22,30 @@ Browser ──► Next.js App Router (RSC pages, thin)
 ```
 
 - **Authorisation**: every service function takes a `Ctx` (user, active org, role). `authz.ts` exposes `can(ctx, action, resource)` plus scoped query helpers (e.g. `campaignsVisibleTo(ctx)`). Brands only ever query rows where `org_id = ctx.orgId`; creators only rows where `creator_id ∈ ctx.creatorIds` (own + managed roster).
-- **Design system**: `src/styles/tokens.css` (CSS variables) + `src/styles/tokens.ts` (same values, TS). `src/styles/ui.css` styles the UI kit using only variables. `src/components/ui/*` is the kit. No colours in components.
+- **Design system**: `frontend/src/styles/tokens.css` (CSS variables) + `backend/src/shared/tokens.ts` (same values, TS). `frontend/src/styles/ui.css` styles the UI kit using only variables. `frontend/src/components/ui/*` is the kit. No colours in components.
 
 ## Folder structure
 
 ```
 creatordesk/
-  PLAN.md SCREENS.md README.md
-  drizzle/                 generated SQL migrations
-  fixtures/                sample LinkedIn analytics exports (csv/xlsx)
-  scripts/                 migrate.ts seed.ts jobs.ts
-  src/
-    app/                   routes (see SCREENS.md) — (auth), (app)/brand, creator, manager, admin, kit/[slug], api/*
-    components/ui/         UI kit
-    components/            feature components (thin, presentational)
-    lib/                   pure utils: money, format, crypto, validators, diff
-    server/
-      db/                  schema.ts, client.ts
-      auth/                session, password, google, ctx
-      authz.ts
-      lifecycle.ts         campaign state machine
-      karma/               rules.ts (pure engine) + service
-      tax.ts               GST/TDS maths (pure)
-      parsers/             linkedin-export.ts (pure)
-      ai/                  index.ts (single entrypoint), provider-anthropic.ts, fallbacks.ts
-      services/            creators, brands, campaigns, applications, negotiation, content, invoices, payments, ratings, notifications, admin, insights, search…
-      jobs/                queue + handlers
-      storage.ts pdf.ts events.ts notify.ts audit.ts config.ts
-  tests/                   vitest
+  PLAN.md SCREENS.md README.md render.yaml
+  frontend/                Next.js on Vercel, no database access
+    src/app/               routes (see SCREENS.md) and thin server actions
+    src/components/        ui/ is the UI kit, the rest are feature components
+    src/api/               backend client: load() for pages, submit()/call() for actions, contract.d.ts (generated)
+    src/shared/            generated copy of backend/src/shared
+    src/styles/            tokens.css, ui.css
+  backend/                 Hono API on Render
+    drizzle/               generated SQL migrations
+    fixtures/              sample LinkedIn analytics exports (csv/xlsx)
+    scripts/               migrate, seed, bootstrap, jobs, contract
+    tests/                 vitest
+    src/index.ts app.ts    server and routes; rpc.ts and runtime.ts handle calls from the frontend
+    src/pages/             data for each page
+    src/actions/           form and button handlers: parse input, call services
+    src/routes/            sign-in, files, PDFs, live events, cron
+    src/shared/            used by both sides: format, tax, lifecycle, permissions, labels, diff, tokens
+    src/server/            db/, auth/, authz.ts, karma/, parsers/, ai/, services/, jobs/, storage, pdf, events, notify
 ```
 
 ## Data model (Drizzle, Postgres)
@@ -114,7 +110,7 @@ Cross-cutting
 - `jobs` (id, type, payload, run_at, status, attempts, last_error)
 - Monetisation (off): `plans`, `subscriptions`, `boosts`, `feature_flags`; `campaign_creators.platform_fee_bps` (0), `payments.payment_provider` ('manual').
 
-## Campaign state machine (`src/server/lifecycle.ts`)
+## Campaign state machine (`backend/src/shared/lifecycle.ts`)
 
 Stages: `invited, applied, shortlisted, negotiating, deal_locked, drafting, draft_submitted, changes_requested, approved, scheduled, live, live_verified, performance_reported, invoice_raised, payment_due, paid_marked, receipt_confirmed, closed, rated` + exits `rejected, withdrawn, cancelled, disputed`.
 
@@ -147,7 +143,7 @@ Transition table (event → from → to, allowed actor side):
 
 `transition(ctx, dealId, event, payload)` validates the event, actor side and guard (e.g. revision rounds), writes `campaign_creators.stage`, inserts an `activities` row, emits notifications and SSE events — one place in code. Each stage maps to "what's needed from the creator/brand" text (shown on every pipeline card).
 
-## Karma rules engine (`src/server/karma/rules.ts`, pure, config-driven)
+## Karma rules engine (`backend/src/server/karma/rules.ts`, pure, config-driven)
 
 Config (table `config.karma`): `{ like:1, comment:4, repost:6, share_cost:20, daily_cap:60, owner_fast_confirm_bonus:1, fast_confirm_hours:24, auto_confirm_hours:48, min_comment_words:15, similarity_threshold:0.8, decay_pct_month:10, inactive_days:30, audit_sample_pct:7, strikes_ban:3, ban_days:30, velocity_per_hour:12, tiers:{bronze:0,silver:150,gold:400,platinum:900}, apply_limits:{bronze:5,silver:10,gold:20,platinum:null}, early_access_hours:24, ranking_weight:0.1 }`.
 - `pointsFor(type, commentText, priorComments)` → validates comment length & Jaccard/shingle similarity vs the engager's previous comments (dup → 0 + flag).
@@ -181,7 +177,7 @@ Each phase ends with `npm run check` green (tsc, eslint, vitest), `npm run db:re
 6. **Encryption at rest**: AES-256-GCM, key from `ENCRYPTION_KEY` (32-byte base64); dev falls back to a derived key and logs a warning. UI only ever receives masked values.
 7. **Email** goes through a `Notifier` interface; default `ConsoleEmailProvider` logs; `WhatsAppProvider` stub.
 8. **File storage** is a `Storage` interface with a local-disk implementation (`.data/uploads`, served through an authenticated route); S3 adapter stubbed.
-9. **AI**: one module `src/server/ai`. Model from `AI_MODEL` (default `claude-opus-5-5`), key from `ANTHROPIC_API_KEY`. With no key every feature returns a deterministic heuristic result marked `source: "heuristic"` so the UI still works. All calls logged in `ai_calls`. Structured outputs via JSON schema.
+9. **AI**: one module `backend/src/server/ai`. Model from `AI_MODEL` (default `claude-opus-5-5`), key from `ANTHROPIC_API_KEY`. With no key every feature returns a deterministic heuristic result marked `source: "heuristic"` so the UI still works. All calls logged in `ai_calls`. Structured outputs via JSON schema.
 10. **Invoice series** = creator initials + FY (`AG/2026-27/007`), FY starts 1 April (IST).
 11. **TDS defaults** (editable config, verify with CA): 194J professional 10%, 194J technical 2%, 194C individual 1%, 194C other 2%, 194R 10%, None 0%. TDS computed on taxable value excluding GST. GST default 18%; SAC default 998361 (advertising services) — editable.
 12. **Payment status** `due` when due date ≤ today+3 days; `overdue` after due date; reminders at due, +7, +15 (dedup via `notifications` key).
